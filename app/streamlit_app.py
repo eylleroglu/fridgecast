@@ -21,7 +21,8 @@ KATEGORILER = {
     "Bulaşık makinesi": "bulasik_makinesi",
     "Televizyon": "televizyon",
 }
-MARKALAR = ["arcelik", "beko", "vestel", "samsung", "lg"]  # Bosch çıkarıldı (TV satmıyor)
+MARKALAR = ["arcelik", "beko", "vestel", "bosch", "samsung", "lg"]
+TV_SATMAYAN = ["bosch"]  # Bosch televizyon satmıyor → TV seçilince listede gösterilmez
 
 
 def tl(x):
@@ -33,7 +34,8 @@ st.sidebar.header("Ürün")
 kategori_adi = st.sidebar.selectbox("Kategori", list(KATEGORILER))
 kat = KATEGORILER[kategori_adi]
 urun = {"kategori": kat}
-urun["marka"] = st.sidebar.selectbox("Marka", MARKALAR)
+markalar = [m for m in MARKALAR if not (kat == "televizyon" and m in TV_SATMAYAN)]
+urun["marka"] = st.sidebar.selectbox("Marka", markalar)
 urun["enerji_sinifi"] = st.sidebar.selectbox("Enerji sınıfı", ["a", "b", "c", "d", "e", "f", "g"], index=2)
 urun["renk"] = st.sidebar.selectbox("Renk", ["beyaz", "inox", "siyah", "gri", "diger"])
 

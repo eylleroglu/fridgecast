@@ -47,7 +47,7 @@ Kategoriler: buzdolabı, çamaşır makinesi, bulaşık makinesi, televizyon.
 
 | Veri | Kaynak | Not |
 | --- | --- | --- |
-| Ürün fiyatı ve teknik özellikler | Markaların resmi siteleri (Arçelik, Beko, Vestel, Samsung, LG). Bosch toplandı ama TV satmadığı için ekip kararıyla modelden çıkarıldı (`temizle.py` → `HARIC_MARKALAR`). | Ana yöntem: elle Google Sheets'e girilir, CSV olarak `data/raw/urunler.csv` dosyasına kaydedilir. robots.txt izin verirse yavaş bir script yardımcı olabilir. |
+| Ürün fiyatı ve teknik özellikler | Markaların resmi siteleri (Arçelik, Beko, Vestel, Bosch, Samsung, LG). Bosch TV satmıyor; bu modeli bozmaz (her kategori kendi verisine bakar), arayüzde TV için Bosch gizlenir. | Ana yöntem: elle Google Sheets'e girilir, CSV olarak `data/raw/urunler.csv` dosyasına kaydedilir. robots.txt izin verirse yavaş bir script yardımcı olabilir. |
 | Beyaz eşya fiyat endeksi (aylık) | FRED, seri kodu `CP0530TRM086NEST` (HICP Household Appliances for Turkey) | Ocak 1996 – Ekim 2026, 2025=100. CSV, anahtar gerekmez: `https://fred.stlouisfed.org/graph/fredgraph.csv?id=CP0530TRM086NEST`. İndirme çalışmazsa sayfadan elle indirilir. |
 | Kategori bazında TÜFE alt endeksleri (aylık) | TÜİK, EVDS üzerinden (`bie_tukfiy2025`, 2025=100, 2005-01'den beri) | Doğrulandı (10.12.2026). `05311` büyük mutfak eşyaları → buzdolabı + bulaşık; `05312` çamaşır/kurutma → çamaşır makinesi; `08140` ses ve görüntü ekipmanları → televizyon; `GENEL` genel TÜFE. Dosya: `data/raw/tuik_tufe_alt.csv`. |
 | Dolar/TL kuru, mevduat faizi (aylık) | TCMB EVDS 3 (`evds3.tcmb.gov.tr`) | Doğrulandı: `TP.DK.USD.A.YTL` (USD alış, aylık ort.), `TP.TRY.MT01/02/03` (1/3/6 aya kadar vadeli yeni TL mevduat faizi, 2002'den beri). Dosya: `data/raw/evds_kur_faiz.csv`. |
