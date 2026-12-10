@@ -18,9 +18,8 @@ KOK = Path(__file__).resolve().parent.parent
 HAM = KOK / "data" / "raw"
 CIKTI = KOK / "data" / "processed" / "urunler_temiz.csv"
 
-# Modele alınmayan markalar. Bosch televizyon satmadığı için ekip kararıyla çıkarıldı (10.12.2026).
-# Ham veri (urunler_bosch_ham.csv) duruyor; geri almak için listeden silmek yeterli.
-HARIC_MARKALAR = ["bosch"]
+# Modele alınmayacak markalar (gerekirse buraya yazılır; şu an hepsi dahil)
+HARIC_MARKALAR = []
 
 ORTAK = ["kategori", "marka", "model", "fiyat_tl", "indirimli_mi", "liste_fiyati_tl",
          "enerji_sinifi", "renk", "kaynak_url", "toplama_tarihi"]
