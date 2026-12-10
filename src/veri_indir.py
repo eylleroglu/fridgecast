@@ -29,6 +29,15 @@ EVDS_SERILER = {
 }
 EVDS_URL = "https://evds3.tcmb.gov.tr?seriler="
 
+# TÜİK TÜFE alt endeksleri (2025=100, COICOP-2018) – EVDS üzerinden, bie_tukfiy2025 grubu
+TUFE_SERILER = {
+    "TP.TUKFIY2025.GENEL": "tufe_genel",  # Genel TÜFE
+    "TP.TUKFIY2025.0531": "buyuk_ev_aletleri",  # Büyük ev aletleri (toplam)
+    "TP.TUKFIY2025.05311": "buyuk_mutfak",  # Elektrikli büyük mutfak eşyaları → buzdolabı, bulaşık
+    "TP.TUKFIY2025.05312": "camasir_kurutma",  # Çamaşır ve kurutma makineleri
+    "TP.TUKFIY2025.08140": "ses_goruntu",  # Ses ve görüntü ekipmanları → televizyon
+}
+
 
 def fred_indir():
     """FRED'den beyaz eşya endeksini indirir, data/raw/fred_cp0530.csv olarak kaydeder."""
@@ -90,6 +99,33 @@ def evds_indir():
     return df
 
 
+def tufe_indir():
+    """TÜİK TÜFE alt endekslerini (kategori bazında) EVDS'den indirir.
+
+    Sonuç: data/raw/tuik_tufe_alt.csv
+    """
+    load_dotenv(KOK / ".env")
+    from evdspy import get_series
+
+    df = get_series(tuple(TUFE_SERILER), start_date="2005-01-01", frequency="monthly")
+    df = df.rename(columns={"Tarih": "tarih", **TUFE_SERILER})
+
+    df["kaynak_url"] = EVDS_URL + ",".join(TUFE_SERILER)
+    df["toplama_tarihi"] = date.today().isoformat()
+
+    dosya = HAM_KLASOR / "tuik_tufe_alt.csv"
+    df.to_csv(dosya, index=False)
+
+    print(f"Kaydedildi: {dosya}")
+    print(f"Satır sayısı: {len(df)}")
+    print(f"Tarih aralığı: {df['tarih'].min():%Y-%m} – {df['tarih'].max():%Y-%m}")
+    print("Eksik değer sayısı:")
+    print(df[list(TUFE_SERILER.values())].isna().sum().to_string())
+    print(df.tail(3).drop(columns=["kaynak_url"]).to_string(index=False))
+    return df
+
+
 if __name__ == "__main__":
     fred_indir()
     evds_indir()
+    tufe_indir()
