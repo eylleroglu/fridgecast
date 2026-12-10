@@ -1,0 +1,21 @@
+# Veri işleme
+pandas
+numpy
+
+# Modeller
+scikit-learn
+xgboost
+statsmodels
+
+# Grafik
+matplotlib
+
+# Veri indirme ve gizli anahtarlar
+evdspy
+python-dotenv
+requests
+beautifulsoup4
+
+# Model kaydetme ve arayüz
+joblib
+streamlit
