@@ -1,4 +1,4 @@
-# Beyaz Eşya Fiyat Tahmincisi – Proje Rehberi (Claude için)
+# FridgeCast – Beyaz Eşya Fiyat Tahmincisi – Proje Rehberi (Claude için)
 
 Bu dosya, VS Code'da agent modunda çalışan Claude'un projeyi baştan sona anlaması için yazıldı. Her oturumda önce bu dosyayı oku ve buradaki kurallara uy.
 
@@ -90,7 +90,7 @@ Evet/hayır sütunları `1` / `0` olarak tutulur. Hedef: kategori başına 100�
 ## 6. Klasör yapısı
 
 ```
-beyaz-esya-tahmin/
+fridgecast/
 ├── CLAUDE.md
 ├── README.md
 ├── requirements.txt

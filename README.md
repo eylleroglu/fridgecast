@@ -1,4 +1,6 @@
-# Beyaz Eşya Fiyat Tahmincisi
+# FridgeCast
+
+> Beyaz eşya fiyat tahmincisi: bugün mü alsam, beklesem mi?
 
 Makine öğrenmesi dersi projesi. Buzdolabı, çamaşır makinesi, bulaşık makinesi ve televizyon için:
 
