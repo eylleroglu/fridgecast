@@ -47,6 +47,21 @@ def kategori_bul(url):
     return None
 
 
+URUN_ADI = {
+    "buzdolabi": r"buzdolab",
+    "camasir_makinesi": r"çamaşır makinesi",
+    "bulasik_makinesi": r"bulaşık makinesi",
+    "televizyon": r"\btv\b|televizyon",
+}
+AKSESUAR = r"kumanda|stand|askı|aparat|hortum|tutucu|kablo|filtre|aksesuar|mobil buzdolab|deterjan"
+
+
+def urun_mu(kategori, baslik):
+    """Başlıkta kategorinin adı geçiyor ve aksesuar kelimesi geçmiyorsa gerçek üründür."""
+    return bool(re.search(URUN_ADI[kategori], baslik, re.IGNORECASE)) and \
+        not re.search(AKSESUAR, baslik, re.IGNORECASE)
+
+
 def sayi(metin):
     """'42.499 TL' veya '42.499' → 42499"""
     if not metin:
@@ -79,6 +94,8 @@ def sayfa_oku(url, kategori):
     if not h1:
         return None
     baslik = h1.get_text(" ", strip=True)
+    if not urun_mu(kategori, baslik):
+        return None  # aksesuar (kumanda, hortum vb.)
 
     # Fiyatlar: herkese açık fiyat 'product-price__current'; üye fiyatı alınmaz
     fiyat_el = s.select_one(".product-price__current")
