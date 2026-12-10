@@ -1,0 +1,16 @@
+# Gizli bilgiler (EVDS API anahtarı) – asla commit edilmez
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Editör / işletim sistemi
+.vscode/
+.DS_Store
+Thumbs.db
