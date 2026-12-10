@@ -92,18 +92,21 @@ def ridge_egit(X, y):
     return model
 
 
-def sarimax_egit(seri):
-    """Endeksin aylık log-değişimine mevsimsel ARIMA(1,0,1)(1,0,0,12) uydurur."""
+def sarimax_kur(seri):
+    """Endeksin aylık log-değişimi üzerinde mevsimsel ARIMA(1,0,1)(1,0,0,12) modeli kurar."""
     logdeg = np.log(seri).diff().dropna()
-    model = SARIMAX(logdeg, order=(1, 0, 1), seasonal_order=(1, 0, 0, 12), trend="c")
-    return model.fit(disp=False)
+    return SARIMAX(logdeg, order=(1, 0, 1), seasonal_order=(1, 0, 0, 12), trend="c")
 
 
-def sarimax_tahmin(sonuc, seri_kesit, h):
+def sarimax_egit(seri):
+    """Modeli eğitir, yalnızca parametreleri döndürür (kayıt dosyası küçük kalsın diye)."""
+    return sarimax_kur(seri).fit(disp=False).params
+
+
+def sarimax_tahmin(parametreler, seri_kesit, h):
     """Eğitilmiş parametrelerle, seri_kesit'in son ayından h ay sonrası toplam değişimi."""
-    logdeg = np.log(seri_kesit).diff().dropna()
-    yeni = sonuc.apply(logdeg)  # parametreler sabit, veri güncel
-    return float(np.exp(yeni.forecast(h).sum()) - 1)
+    sonuc = sarimax_kur(seri_kesit).filter(parametreler)  # parametreler sabit, veri güncel
+    return float(np.exp(sonuc.forecast(h).sum()) - 1)
 
 
 def degerlendir(df):
