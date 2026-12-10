@@ -18,6 +18,10 @@ KOK = Path(__file__).resolve().parent.parent
 HAM = KOK / "data" / "raw"
 CIKTI = KOK / "data" / "processed" / "urunler_temiz.csv"
 
+# Modele alınmayan markalar. Bosch televizyon satmadığı için ekip kararıyla çıkarıldı (10.12.2026).
+# Ham veri (urunler_bosch_ham.csv) duruyor; geri almak için listeden silmek yeterli.
+HARIC_MARKALAR = ["bosch"]
+
 ORTAK = ["kategori", "marka", "model", "fiyat_tl", "indirimli_mi", "liste_fiyati_tl",
          "enerji_sinifi", "renk", "kaynak_url", "toplama_tarihi"]
 SAYISAL = ["fiyat_tl", "liste_fiyati_tl", "toplam_litre", "yukseklik_cm", "kapasite_kg", "devir_rpm",
@@ -62,10 +66,11 @@ def temizle(df):
             df[s] = df[s].astype("string").str.strip().str.lower()
 
     oncesi = len(df)
+    df = df[~df["marka"].isin(HARIC_MARKALAR)]
     df = df.dropna(subset=["fiyat_tl", "kategori", "marka"])
     df = df[df["fiyat_tl"] > 0]
     df = df.drop_duplicates(subset=["kaynak_url"], keep="first")  # elle girilen önce geldiği için o kalır
-    print(f"Temizlik: {oncesi} → {len(df)} satır (fiyatsız/tekrarlı satırlar atıldı)")
+    print(f"Temizlik: {oncesi} → {len(df)} satır (hariç markalar, fiyatsız/tekrarlı satırlar atıldı)")
 
     # Liste fiyatı yoksa satış fiyatına eşitle; hedef olarak log(liste fiyatı) kullanılacak
     df["liste_fiyati_tl"] = df["liste_fiyati_tl"].fillna(df["fiyat_tl"])

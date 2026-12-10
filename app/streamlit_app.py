@@ -21,7 +21,7 @@ KATEGORILER = {
     "Bulaşık makinesi": "bulasik_makinesi",
     "Televizyon": "televizyon",
 }
-MARKALAR = ["arcelik", "beko", "vestel", "bosch", "samsung", "lg"]
+MARKALAR = ["arcelik", "beko", "vestel", "samsung", "lg"]  # Bosch çıkarıldı (TV satmıyor)
 
 
 def tl(x):
