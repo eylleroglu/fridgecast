@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pandas as pd
 import requests
+from dotenv import load_dotenv
 
 # Proje kökü ve ham veri klasörü
 KOK = Path(__file__).resolve().parent.parent
@@ -18,6 +19,15 @@ HAM_KLASOR = KOK / "data" / "raw"
 # FRED: HICP Household Appliances for Turkey (beyaz eşya fiyat endeksi, aylık)
 FRED_SERI = "CP0530TRM086NEST"
 FRED_URL = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={FRED_SERI}"
+
+# EVDS (TCMB) seri kodları – EVDS 3 üzerinde arayarak doğrulandı (10.12.2026)
+EVDS_SERILER = {
+    "TP.DK.USD.A.YTL": "usd_try",  # ABD doları döviz alış kuru (günlük → aylık ortalama)
+    "TP.TRY.MT01": "mevduat_1ay",  # TL mevduat faizi, 1 aya kadar vadeli, yeni açılan (%)
+    "TP.TRY.MT02": "mevduat_3ay",  # TL mevduat faizi, 3 aya kadar vadeli (%)
+    "TP.TRY.MT03": "mevduat_6ay",  # TL mevduat faizi, 6 aya kadar vadeli (%)
+}
+EVDS_URL = "https://evds3.tcmb.gov.tr?seriler="
 
 
 def fred_indir():
@@ -48,13 +58,38 @@ def fred_indir():
 
 
 def evds_indir():
-    """EVDS'den dolar/TL kuru ve mevduat faizini indirir.
+    """EVDS'den dolar/TL kuru ve TL mevduat faizlerini aylık ortalama olarak indirir.
 
-    TODO: API anahtarı .env dosyasına yazıldıktan ve seri kodları EVDS'de
-    doğrulandıktan sonra doldurulacak.
+    API anahtarı .env dosyasındaki EVDS_API_KEY'den okunur.
+    Sonuç: data/raw/evds_kur_faiz.csv
     """
-    pass
+    load_dotenv(KOK / ".env")
+    from evdspy import get_series  # anahtar yüklendikten sonra içe aktarıyoruz
+
+    df = get_series(
+        tuple(EVDS_SERILER),
+        start_date="1996-01-01",
+        frequency="monthly",
+        aggregation="avg",  # günlük/haftalık veriyi ayın ortalamasına çevirir
+    )
+    df = df.rename(columns={"Tarih": "tarih", **EVDS_SERILER})
+
+    df["kaynak_url"] = EVDS_URL + ",".join(EVDS_SERILER)
+    df["toplama_tarihi"] = date.today().isoformat()
+
+    HAM_KLASOR.mkdir(parents=True, exist_ok=True)
+    dosya = HAM_KLASOR / "evds_kur_faiz.csv"
+    df.to_csv(dosya, index=False)
+
+    print(f"Kaydedildi: {dosya}")
+    print(f"Satır sayısı: {len(df)}")
+    print(f"Tarih aralığı: {df['tarih'].min():%Y-%m} – {df['tarih'].max():%Y-%m}")
+    print("Eksik değer sayısı:")
+    print(df[list(EVDS_SERILER.values())].isna().sum().to_string())
+    print(df.tail(5).drop(columns=["kaynak_url"]).to_string(index=False))
+    return df
 
 
 if __name__ == "__main__":
     fred_indir()
+    evds_indir()
