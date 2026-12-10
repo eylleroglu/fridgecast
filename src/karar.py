@@ -43,16 +43,13 @@ def net_mevduat_getirisi(ay):
 
 
 def bugunku_fiyat(urun_ozellikleri):
-    """Model 1 ile bugünkü fiyatı tahmin eder.
-
-    Fiyat modeli henüz eğitilmediyse ve kullanıcı gerçek fiyatı verdiyse ('fiyat_tl') onu kullanır.
-    """
-    if FIYAT_MODEL_DOSYA.exists():
-        from fiyat_modeli import fiyat_tahmin  # Model 1 hazır olunca
-
-        return fiyat_tahmin(urun_ozellikleri), "fiyat modeli"
+    """Bugünkü fiyat: kullanıcı gerçek fiyatı ('fiyat_tl') verdiyse o, yoksa Model 1 tahmini."""
     if urun_ozellikleri.get("fiyat_tl"):
         return float(urun_ozellikleri["fiyat_tl"]), "kullanıcının girdiği fiyat"
+    if FIYAT_MODEL_DOSYA.exists():
+        from fiyat_modeli import fiyat_tahmin
+
+        return fiyat_tahmin(urun_ozellikleri), "fiyat modeli tahmini"
     raise FileNotFoundError("Fiyat modeli henüz yok; urun_ozellikleri içinde 'fiyat_tl' verin.")
 
 
