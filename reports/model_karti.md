@@ -94,6 +94,15 @@ Ortalama mutlak hata yüzde puan cinsindendir; 1, 3 ve 6 aylık ufukların ortal
 
 Model seçimi testten önce, eğitim dönemindeki CV hatasıyla yapıldı. Seçilen Ridge, testte iki endekste tabandan belirgin biçimde iyi. TV'de (ses-görüntü) ise tabanla neredeyse aynı.
 
+**Gerçek test – veride olmayan 10 yeni ürün**
+
+Ekip, eğitim verisinde olmayan 10 güncel ürün buldu (`data/raw/gercek_test.csv`, script: `src/gercek_test.py`). Sonuç: `reports/gercek_test_sonuc.csv`.
+
+- Ortalama yüzde hata %17,8; MAE 16.031 TL.
+- 10 ürünün 7'sinde hata %20'nin altında.
+- En büyük hata Samsung 100" Mini LED TV'de (+%76,4). Veride 95" ve üstü yalnızca 4 TV var; ikisi ~1 milyon TL'lik OLED.
+- Bu ürün çıkarıldığında kalan 9 üründe hata %11,3; test kümesindeki %13,4 ile uyumlu.
+
 ## 5. Bilinen sınırlar
 
 - **Liste fiyatı, satış fiyatı değil.** Kampanya, kupon ve mağaza indirimi modelde yok.
@@ -123,5 +132,5 @@ Model seçimi testten önce, eğitim dönemindeki CV hatasıyla yapıldı. Seçi
 | 6 | Eşiği maliyete göre seçtim mi? | Eşik keyfî değil: net mevduat getirisi, yani paranın fırsat maliyeti. |
 | 7 | Alt gruplarda performans tutarlı mı? | Kategori bazında MAPE %10–16. Buzdolabı en zayıf; marka bazında az veri var. |
 | 8 | Pipeline tek dosyada ve sürümlü mü? | Evet: `models/*.joblib`; kod ve modeller git'te. |
-| 9 | Kaymayı nasıl fark edeceğim? | Bölüm 9'daki "veride olmayan 10 yeni ürün" testi ve yeni ay endeksi geldiğinde test hatasını yeniden hesaplamak. |
+| 9 | Kaymayı nasıl fark edeceğim? | Bölüm 4'teki "veride olmayan 10 yeni ürün" testi (%17,8) ve yeni ay endeksi geldiğinde test hatasını yeniden hesaplamak. |
 | 10 | Model kartı yazıldı mı? | Bu belge. |

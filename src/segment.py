@@ -50,6 +50,10 @@ ANA_BOYUT = {
 # Kümeler hem fiyat hem boyut seviyesiyle adlandırılır (k = 3 için sıralı seviyeler).
 # Neden: bazı kategorilerde K-Means fiyattan çok boyuta göre ayırıyor; yalnızca "ucuz → pahalı"
 # adı vermek yanıltıcı olurdu.
+# Grafik başlıklarında görünecek kategori adları
+KATEGORI_AD = {"buzdolabi": "Buzdolabı", "camasir_makinesi": "Çamaşır makinesi",
+               "bulasik_makinesi": "Bulaşık makinesi", "televizyon": "Televizyon"}
+
 FIYAT_SEVIYE = ["Düşük fiyat", "Orta fiyat", "Yüksek fiyat"]
 BOYUT_SEVIYE = ["küçük boy", "orta boy", "büyük boy"]
 
@@ -113,7 +117,7 @@ def grafikler(sonuclar):
     for i, kat in enumerate(kategoriler):
         s = sonuclar[kat]["secim"]
         eksenler[0, i].plot(s["k"], s["wcss"], marker="o")
-        eksenler[0, i].set_title(kat)
+        eksenler[0, i].set_title(KATEGORI_AD[kat])
         eksenler[1, i].plot(s["k"], s["siluet"], marker="o", color="tab:orange")
         eksenler[1, i].axvline(sonuclar[kat]["k"], color="gray", linestyle="--")
         eksenler[1, i].set_xlabel("k")
@@ -134,7 +138,7 @@ def grafikler(sonuclar):
             ax.scatter(r["X"].loc[m, boyut], np.exp(r["X"].loc[m, "log_fiyat"]) / 1000, s=12, label=ad, alpha=0.75)
         ax.set_yscale("log")
         ax.set_xlabel(etiket)
-        ax.set_title(f"{kat} (k={r['k']})")
+        ax.set_title(f"{KATEGORI_AD[kat]} (k={r['k']})")
         ax.legend(fontsize=8)
     eksenler[0].set_ylabel("Liste fiyatı (bin TL, log ölçek)")
     fig.suptitle("K-Means ürün segmentleri")
@@ -147,7 +151,7 @@ def grafikler(sonuclar):
     for ax, kat in zip(eksenler, kategoriler):
         Z = linkage(sonuclar[kat]["X_s"], method="ward")
         dendrogram(Z, ax=ax, no_labels=True, truncate_mode="lastp", p=30, color_threshold=None)
-        ax.set_title(f"{kat} – ARI={sonuclar[kat]['ari']:.2f}")
+        ax.set_title(f"{KATEGORI_AD[kat]} – ARI={sonuclar[kat]['ari']:.2f}")
     eksenler[0].set_ylabel("Birleşme uzaklığı")
     fig.suptitle("Hiyerarşik kümeleme (Ward) – dendrogram; ARI: K-Means ile uyum (1 = aynı kümeler)")
     fig.tight_layout()
