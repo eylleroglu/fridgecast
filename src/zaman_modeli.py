@@ -1,11 +1,13 @@
 """Model 2 – Zaman modeli: kategori fiyat endeksinin 1, 3 ve 6 ay sonraki yüzde değişimini tahmin eder.
 
 Veri: TÜİK TÜFE alt endeksleri (EVDS) + dolar/TL kuru (EVDS).
-Modeller:
+Modeller (derste işlenenler):
   - Taban: "son 12 ayın ortalama aylık artışı devam eder"
-  - Ridge regresyon: gecikmeli aylık değişimler + dolar değişimi + ay bilgisi
-  - SARIMAX: endeksin aylık log-değişimi üzerinde mevsimsel ARIMA
+  - Doğrusal regresyon, Ridge (düzenlileştirilmiş doğrusal), rassal orman
+    Girdiler: gecikmeli aylık değişimler + dolar değişimi + ay bilgisi (mevsimsellik)
 Ayırma: tahmin başlangıcı 2024 sonuna kadar olanlar eğitim, 2025-01'den sonrası test.
+Ayar ve model seçimi eğitim döneminde TimeSeriesSplit ile (zaman sırası korunur, Ders 9);
+test dönemi yalnızca en sonda raporlama için kullanılır.
 
 Çalıştırma (proje kökünden):
     python src/zaman_modeli.py
@@ -18,15 +20,17 @@ import joblib
 import matplotlib
 import numpy as np
 import pandas as pd
-from sklearn.linear_model import Ridge
-from sklearn.pipeline import make_pipeline
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.linear_model import LinearRegression, Ridge
+from sklearn.model_selection import GridSearchCV, TimeSeriesSplit
+from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
-from statsmodels.tsa.statespace.sarimax import SARIMAX
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-warnings.filterwarnings("ignore")  # SARIMAX yakınsama uyarıları ekranı doldurmasın
+# Paralel çalışmada sklearn'ün zararsız bir uyarısı (sonuçları etkilemez)
+warnings.filterwarnings("ignore", message=".*sklearn.utils.parallel.delayed.*")
 
 KOK = Path(__file__).resolve().parent.parent
 HAM = KOK / "data" / "raw"
@@ -59,7 +63,7 @@ def veri_yukle():
 
 
 def ozellikler(df, endeks):
-    """Bir endeks için Ridge'in kullanacağı özellik tablosunu üretir (t anında bilinenler)."""
+    """Bir endeks için regresyon modellerinin kullanacağı özellik tablosunu üretir (t anında bilinenler)."""
     aylik = df[endeks].pct_change()  # aylık % değişim
     usd = df["usd_try"].pct_change()
     X = pd.DataFrame(index=df.index)
@@ -86,56 +90,63 @@ def taban_tahmin(df, endeks, h):
     return (1 + g) ** h - 1
 
 
-def ridge_egit(X, y):
-    model = make_pipeline(StandardScaler(), Ridge(alpha=1.0))
-    model.fit(X, y)
-    return model
+def modeller():
+    """Derste işlenen regresyon modelleri ve denenecek ayarlar."""
+    return {
+        "dogrusal": (LinearRegression(), {}),
+        "ridge": (Ridge(), {"model__alpha": [0.1, 1, 10, 100]}),
+        "rassal_orman": (RandomForestRegressor(n_estimators=200, random_state=42, n_jobs=-1),
+                         {"model__max_depth": [3, 5, None], "model__min_samples_leaf": [1, 5]}),
+    }
 
 
-def sarimax_kur(seri):
-    """Endeksin aylık log-değişimi üzerinde mevsimsel ARIMA(1,0,1)(1,0,0,12) modeli kurar."""
-    logdeg = np.log(seri).diff().dropna()
-    return SARIMAX(logdeg, order=(1, 0, 1), seasonal_order=(1, 0, 0, 12), trend="c")
+def ayarla_ve_egit(ad, X, y, h):
+    """Zaman sırasını bozmadan (TimeSeriesSplit) ayar seçer ve eğitir.
+    gap=h: doğrulama ayının hedefi eğitime sızmasın diye araya h ay boşluk bırakılır."""
+    model, izgara = modeller()[ad]
+    boru = Pipeline([("olcek", StandardScaler()), ("model", model)])
+    tss = TimeSeriesSplit(n_splits=5, gap=h)
+    gs = GridSearchCV(boru, izgara, cv=tss, scoring="neg_mean_absolute_error")
+    gs.fit(X, y)
+    return gs
 
 
-def sarimax_egit(seri):
-    """Modeli eğitir, yalnızca parametreleri döndürür (kayıt dosyası küçük kalsın diye)."""
-    return sarimax_kur(seri).fit(disp=False).params
-
-
-def sarimax_tahmin(parametreler, seri_kesit, h):
-    """Eğitilmiş parametrelerle, seri_kesit'in son ayından h ay sonrası toplam değişimi."""
-    sonuc = sarimax_kur(seri_kesit).filter(parametreler)  # parametreler sabit, veri güncel
-    return float(np.exp(sonuc.forecast(h).sum()) - 1)
+def taban_cv_hatasi(tablo, h):
+    """Taban modelin, diğer modellerle aynı TimeSeriesSplit doğrulama aylarındaki hatası."""
+    hatalar = [np.mean(np.abs(tablo["taban"].iloc[d] - tablo["y"].iloc[d]))
+               for _, d in TimeSeriesSplit(n_splits=5, gap=h).split(tablo)]
+    return float(np.mean(hatalar))
 
 
 def degerlendir(df):
-    """Test dönemi (2025-01 sonrası başlangıçlar) için üç modeli karşılaştırır."""
+    """Her endeks ve ufuk için modelleri karşılaştırır.
+    cv_mae: eğitim döneminde zaman sıralı CV hatası (model seçimi buna göre),
+    mae_yuzde_puan: 2025-01 sonrası test hatası (yalnızca raporlama)."""
     satirlar = []
     tahminler = []  # grafik için
+    egitim_son = pd.Timestamp(TEST_BASLANGIC) - pd.offsets.MonthBegin(1)
     for endeks in ENDEKSLER:
         X = ozellikler(df, endeks)
-        egitim_son = pd.Timestamp(TEST_BASLANGIC) - pd.offsets.MonthBegin(1)
-        sar = sarimax_egit(df.loc[:egitim_son, endeks])
-
         for h in UFUKLAR:
-            y = hedef(df, endeks, h)
-            tablo = X.assign(y=y, taban=taban_tahmin(df, endeks, h)).dropna()
+            tablo = X.assign(y=hedef(df, endeks, h), taban=taban_tahmin(df, endeks, h)).dropna()
             # Eğitim: hedefi de 2024 sonuna kadar bilinen satırlar (sızıntı yok)
             egitim = tablo[tablo.index + pd.DateOffset(months=h) <= egitim_son]
             test = tablo[tablo.index >= TEST_BASLANGIC]
+            Xe, Xt = egitim.drop(columns=["y", "taban"]), test.drop(columns=["y", "taban"])
 
-            ridge = ridge_egit(egitim.drop(columns=["y", "taban"]), egitim["y"])
-            p_ridge = ridge.predict(test.drop(columns=["y", "taban"]))
-            p_sar = np.array([sarimax_tahmin(sar, df.loc[:t, endeks], h) for t in test.index])
+            sonuc = {"taban_12ay": (taban_cv_hatasi(egitim, h), test["taban"].values)}
+            for ad in modeller():
+                gs = ayarla_ve_egit(ad, Xe, egitim["y"], h)
+                sonuc[ad] = (-gs.best_score_, gs.predict(Xt))
 
-            for ad, p in [("taban_12ay", test["taban"].values), ("ridge", p_ridge), ("sarimax", p_sar)]:
-                hata = np.abs(p - test["y"].values) * 100  # yüzde puan
+            for ad, (cv, p) in sonuc.items():
                 satirlar.append({"endeks": endeks, "ufuk_ay": h, "model": ad,
-                                 "mae_yuzde_puan": round(hata.mean(), 2), "test_sayisi": len(test)})
+                                 "cv_mae_yuzde_puan": round(cv * 100, 2),
+                                 "mae_yuzde_puan": round(float(np.mean(np.abs(p - test["y"].values))) * 100, 2),
+                                 "test_sayisi": len(test)})
             if h == 3:
                 tahminler.append(pd.DataFrame({"endeks": endeks, "tarih": test.index, "gercek": test["y"].values,
-                                               "taban_12ay": test["taban"].values, "ridge": p_ridge, "sarimax": p_sar}))
+                                               **{ad: p for ad, (_, p) in sonuc.items()}}))
     return pd.DataFrame(satirlar), pd.concat(tahminler)
 
 
@@ -148,8 +159,9 @@ def grafik(tahmin_df):
         d = tahmin_df[tahmin_df["endeks"] == endeks]
         ax.plot(d["tarih"], d["gercek"] * 100, "k-", lw=2, label="Gerçek")
         ax.plot(d["tarih"], d["taban_12ay"] * 100, "--", label="Taban (12 ay ort.)")
+        ax.plot(d["tarih"], d["dogrusal"] * 100, label="Doğrusal")
         ax.plot(d["tarih"], d["ridge"] * 100, label="Ridge")
-        ax.plot(d["tarih"], d["sarimax"] * 100, label="SARIMAX")
+        ax.plot(d["tarih"], d["rassal_orman"] * 100, label="Rassal orman")
         ax.set_title(basliklar[endeks])
         ax.axhline(0, color="gray", lw=0.5)
         ax.tick_params(axis="x", rotation=45)
@@ -163,22 +175,24 @@ def grafik(tahmin_df):
 
 
 def son_model_egit(df, sonuclar):
-    """Her endeks için testte (3 ufkun ortalamasında) en iyi modeli seçer, tüm veriyle yeniden eğitir.
+    """Her endeks için CV hatası (3 ufkun ortalaması) en düşük modeli seçer, tüm veriyle yeniden eğitir.
 
-    Tek model seçiyoruz ki 1, 3, 6 aylık tahminler birbiriyle tutarlı olsun.
+    Seçim test dönemine bakılmadan yapılır. Tek model seçiyoruz ki 1, 3, 6 aylık tahminler tutarlı olsun.
     """
-    paket = {"son_tarih": df.index.max(), "secim": {}, "ridge": {}, "sarimax": {}}
+    paket = {"son_tarih": df.index.max(), "secim": {}, "modeller": {}}
     for endeks in ENDEKSLER:
+        ort = sonuclar[sonuclar["endeks"] == endeks].groupby("model")["cv_mae_yuzde_puan"].mean()
+        secim = paket["secim"][endeks] = ort.idxmin()
+        if secim == "taban_12ay":
+            continue
         X = ozellikler(df, endeks)
-        paket["sarimax"][endeks] = sarimax_egit(df[endeks])
-        ort = sonuclar[sonuclar["endeks"] == endeks].groupby("model")["mae_yuzde_puan"].mean()
-        paket["secim"][endeks] = ort.idxmin()
         for h in UFUKLAR:
             tablo = X.assign(y=hedef(df, endeks, h)).dropna()
-            paket["ridge"][(endeks, h)] = ridge_egit(tablo.drop(columns="y"), tablo["y"])
+            gs = ayarla_ve_egit(secim, tablo.drop(columns="y"), tablo["y"], h)
+            paket["modeller"][(endeks, h)] = gs.best_estimator_
     paket["veri"] = df  # tahmin anında son değerler için
     MODEL_DOSYA.parent.mkdir(parents=True, exist_ok=True)
-    joblib.dump(paket, MODEL_DOSYA)
+    joblib.dump(paket, MODEL_DOSYA, compress=3)
     return paket
 
 
@@ -191,13 +205,10 @@ def beklenen_degisim(kategori, ay, paket=None):
         paket = joblib.load(MODEL_DOSYA)
     endeks = KATEGORI_ENDEKS[kategori]
     df = paket["veri"]
-    secim = paket["secim"][endeks]
-    if secim == "ridge":
-        X = ozellikler(df, endeks).iloc[[-1]]
-        return float(paket["ridge"][(endeks, ay)].predict(X)[0])
-    if secim == "sarimax":
-        return sarimax_tahmin(paket["sarimax"][endeks], df[endeks], ay)
-    return float(taban_tahmin(df, endeks, ay).iloc[-1])
+    if paket["secim"][endeks] == "taban_12ay":
+        return float(taban_tahmin(df, endeks, ay).iloc[-1])
+    X = ozellikler(df, endeks).iloc[[-1]]
+    return float(paket["modeller"][(endeks, ay)].predict(X)[0])
 
 
 if __name__ == "__main__":
@@ -209,7 +220,9 @@ if __name__ == "__main__":
     sonuclar.to_csv(RAPOR / "zaman_modeli_sonuclar.csv", index=False)
     grafik(tahminler)
 
-    print("\nTest hatası (MAE, yüzde puan) – küçük olan iyi:")
+    print("\nEğitim dönemi CV hatası (MAE, yüzde puan) – model seçimi buna göre:")
+    print(sonuclar.pivot_table(index=["endeks", "ufuk_ay"], columns="model", values="cv_mae_yuzde_puan").to_string())
+    print("\nTest hatası 2025–2026 (MAE, yüzde puan) – küçük olan iyi:")
     print(sonuclar.pivot_table(index=["endeks", "ufuk_ay"], columns="model", values="mae_yuzde_puan").to_string())
 
     paket = son_model_egit(df, sonuclar)

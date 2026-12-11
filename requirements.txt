@@ -4,8 +4,6 @@ numpy
 
 # Modeller
 scikit-learn
-xgboost
-statsmodels
 
 # Grafik
 matplotlib

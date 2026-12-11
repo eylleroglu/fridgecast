@@ -70,14 +70,15 @@ Evet/hayır sütunları `1` / `0` olarak tutulur. Hedef: kategori başına 100�
 ### Model 1 – Fiyat modeli
 - Hedef: `log(fiyat_tl)`. Mümkünse liste fiyatı kullanılır, indirim ayrı bir sütunda tutulur.
 - Girdiler: kategori, marka, kategoriye özel özellikler.
-- Denenecek modeller: Linear Regression (karşılaştırma tabanı), Random Forest, XGBoost.
+- **Yalnızca derste (BİL405) işlenen modeller kullanılır.** Ders slaytları `ders_slaytlari/` klasöründe, git dışında.
+- Denenecek modeller: ortalama (DummyRegressor, taban), doğrusal regresyon, polinom regresyon, SVR, karar ağacı, rassal orman, KNN. Ön işleme + model tek `Pipeline` içinde; ölçekleme StandardScaler.
 - İki yaklaşım karşılaştırılır: tek model + kategori sütunu ile kategori başına ayrı modeller.
-- Değerlendirme: 5 katlı çapraz doğrulama; MAE (TL) ve MAPE (%). Özellik önemi grafiği çıkarılır.
+- Değerlendirme: %80/%20 eğitim/test (`random_state=42`, kategoriye göre stratify). Ayarlar eğitimde 5 katlı `GridSearchCV` ile seçilir; model seçimi CV hatasına göre yapılır, test yalnızca raporlama içindir. Metrikler: MAE, RMSE, R² (TL) ve MAPE. Özellik önemi, gerçek–tahmin ve ağaç derinliği grafikleri çıkarılır.
 
 ### Model 2 – Zaman modeli
 - Hedef: kategori endeksinin önümüzdeki 1, 3 ve 6 aydaki yüzde değişimi.
 - Girdiler: endeksin geçmiş aylık değişimleri (gecikmeli değerler), dolar/TL kurunun değişimi, ay bilgisi (mevsimsellik, ör. Kasım kampanyaları).
-- Modeller: SARIMAX (`statsmodels`) ve Ridge regresyon. Karşılaştırma tabanı: "son 12 ayın ortalama artışı kadar artar" diyen basit tahmin.
+- Modeller: doğrusal regresyon, Ridge, rassal orman. Karşılaştırma tabanı: "son 12 ayın ortalama artışı kadar artar" diyen basit tahmin. Ayar ve model seçimi eğitim döneminde `TimeSeriesSplit` ile yapılır.
 - Zamana göre ayırma: 2024 sonuna kadar eğitim, Ocak 2025 – Ekim 2026 test. Rastgele karıştırma yapılmaz.
 
 ### Birleştirme ve karar kuralı
@@ -112,7 +113,7 @@ fridgecast/
     └── streamlit_app.py  # arayüz
 ```
 
-Kütüphaneler: `pandas, numpy, scikit-learn, xgboost, statsmodels, matplotlib, evdspy, python-dotenv, joblib, streamlit` (script gerekirse `requests, beautifulsoup4`).
+Kütüphaneler: `pandas, numpy, scikit-learn, matplotlib, evdspy, python-dotenv, joblib, streamlit` (script gerekirse `requests, beautifulsoup4`).
 
 ## 7. İş planı (10 iş günü, 14–25 Aralık 2026)
 

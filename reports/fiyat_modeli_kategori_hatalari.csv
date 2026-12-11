@@ -1,0 +1,5 @@
+kategori,n_test,mae_tl,rmse_tl,r2,mape_yuzde
+bulasik_makinesi,22,6208,10713,0.694,11.4
+buzdolabi,56,8795,14936,0.835,16.2
+camasir_makinesi,21,5921,7686,0.663,9.9
+televizyon,27,16316,33677,0.867,12.0
