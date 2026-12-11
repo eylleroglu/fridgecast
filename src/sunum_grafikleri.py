@@ -44,7 +44,7 @@ def model_karsilastirma():
     ax.barh(en_iyi["model_adi"], en_iyi["mape_yuzde"], color=renk, height=0.6)
     for y, (v, r2) in enumerate(zip(en_iyi["mape_yuzde"], en_iyi["r2"])):
         ax.text(v + 0.6, y, f"%{v:.1f}  (R² {r2:.2f})", va="center", color=METIN, fontsize=9)
-    ax.set_xlabel("Test kümesinde ortalama yüzde hata (MAPE) · mavi: CV hatasına göre seçilen model")
+    ax.set_xlabel("Test kümesinde ortalama yüzde hata (MAPE)\nMavi çubuk: CV hatasına göre seçilen model")
     ax.set_xlim(0, en_iyi["mape_yuzde"].max() * 1.3)
     ax.set_title("Fiyat modeli: modellerin test hatası (126 ürün)")
     kaydet(fig, "sunum_model_karsilastirma.png")
@@ -110,9 +110,48 @@ def fiyat_ve_faiz():
     kaydet(fig, "sunum_fiyat_ve_faiz.png")
 
 
+OZELLIK_AD = {"marka": "Marka", "enerji_sinifi": "Enerji sınıfı", "renk": "Renk", "toplam_litre": "Hacim (L)",
+              "tip": "Tip", "no_frost": "No Frost", "ankastre": "Ankastre", "yukseklik_cm": "Yükseklik",
+              "inverter": "Inverter", "kapasite_kg": "Kapasite (kg)", "devir_rpm": "Devir", "buhar": "Buhar",
+              "inverter_motor": "Inverter motor", "program_sayisi": "Program sayısı", "kurutmali": "Kurutmalı",
+              "kisilik": "Kişilik", "montaj": "Montaj", "ucuncu_sepet": "3. sepet", "ses_db": "Ses (dB)",
+              "ekran_inc": "Ekran (inç)", "cozunurluk": "Çözünürlük", "panel": "Panel",
+              "yenileme_hz": "Yenileme (Hz)", "isletim_sistemi": "İşletim sistemi"}
+
+
+def ozellik_onemi():
+    """Kaydedilen fiyat modelinden (kategori başına rassal orman) her kategorinin en önemli 5 özelliği."""
+    import joblib
+    import sys
+    sys.path.insert(0, str(KOK / "src"))
+    from fiyat_modeli import sutunlar
+    paket = joblib.load(KOK / "models" / "fiyat_modeli.joblib")
+    sira = ["buzdolabi", "camasir_makinesi", "bulasik_makinesi", "televizyon"]
+    fig, eksenler = plt.subplots(1, 4, figsize=(16, 3.8))
+    for ax, kat in zip(eksenler, sira):
+        boru, oz = paket["modeller"][kat], sutunlar(kat)
+        onem = pd.Series(boru[-1].feature_importances_, index=boru[0].get_feature_names_out())
+
+        def ana(isim):
+            isim = isim.split("__", 1)[1].replace("missingindicator_", "").split(" ")[0].split("^")[0]
+            return max((o for o in oz if isim.startswith(o)), key=len)
+
+        ilk5 = onem.groupby(ana).sum().sort_values().tail(5)
+        ax.barh([OZELLIK_AD[i] for i in ilk5.index], ilk5.values * 100, color=MAVI, height=0.6)
+        for y, v in enumerate(ilk5.values * 100):
+            ax.text(v + 1, y, f"%{v:.0f}", va="center", color=METIN, fontsize=9)
+        ax.set_xlim(0, 100)
+        ax.set_xticks([])
+        ax.spines["bottom"].set_visible(False)
+        ax.set_title(KATEGORI_AD[kat])
+    fig.suptitle("Fiyatı en çok belirleyen 5 özellik (rassal orman, önem payı)", fontsize=12)
+    kaydet(fig, "sunum_ozellik_onemi.png")
+
+
 if __name__ == "__main__":
     SEKIL.mkdir(parents=True, exist_ok=True)
     model_karsilastirma()
     veri_ozeti()
     fiyat_dagilimi()
     fiyat_ve_faiz()
+    ozellik_onemi()

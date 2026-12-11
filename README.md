@@ -64,6 +64,7 @@ python src/sunum_grafikleri.py  # sunum grafikleri
 | Ne | Dosya |
 | --- | --- |
 | Slayt sırası, konuşma notları, olası sorular | `reports/sunum_plani.md` |
+| Projenin tamamını anlatan Word raporu (hocaya sunum için) | `reports/FridgeCast_Proje_Raporu.docx` |
 | Model kartı (amaç, veri, metrikler, sınırlar) | `reports/model_karti.md` |
 | Toplanan veri | `reports/figures/sunum_veri_ozeti.png`, `sunum_fiyat_dagilimi.png` |
 | Fiyat modeli karşılaştırması | `reports/figures/sunum_model_karsilastirma.png`, `reports/fiyat_modeli_sonuclar.csv` |

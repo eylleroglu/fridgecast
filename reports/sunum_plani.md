@@ -102,9 +102,9 @@ Adımlar:
 Demo talimatı README'de: terminale `.venv\Scripts\activate` ve ardından `streamlit run app/streamlit_app.py` yazılır.
 
 ## 12. Gerçek test (10 yeni ürün)
-**Slayt:** `gercek_test_sonuc.csv` tablosu (ürün, gerçek fiyat, tahmin, % hata). Bu dosya, yeni ürünler girilip script çalıştırıldıktan sonra oluşacak.
+**Slayt:** `gercek_test_sonuc.csv` tablosu (ürün, gerçek fiyat, tahmin, % hata).
 
-**Not:** Model, hiç görmediği 10 güncel üründe ortalama %X yanıldı. X, sonuç gelince doldurulacak.
+**Not:** Model, hiç görmediği 10 güncel üründe ortalama %17,8 yanıldı (MAE 16.031 TL). 10 ürünün 7'sinde hata %20'nin altında kaldı. En büyük hata Samsung 100" Mini LED TV'de (+%76,4): veride 95" ve üstü yalnızca 4 TV var. Bu ürün çıkarıldığında hata %11,3.
 
 ## 13. Sınırlamalar ve sonuç
 **Slayt (madde madde):**
