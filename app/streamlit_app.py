@@ -21,8 +21,8 @@ KATEGORILER = {
     "Bulaşık makinesi": "bulasik_makinesi",
     "Televizyon": "televizyon",
 }
-MARKALAR = ["arcelik", "beko", "vestel", "bosch", "samsung", "lg"]
-TV_SATMAYAN = ["bosch"]  # Bosch televizyon satmıyor → TV seçilince listede gösterilmez
+MARKALAR = ["arcelik", "beko", "vestel", "bosch", "samsung", "lg", "grundig", "profilo", "siemens"]
+TV_SATMAYAN = ["bosch", "profilo", "siemens"]  # veride TV'si yok → TV seçilince listede gösterilmez
 
 
 def tl(x):
@@ -62,7 +62,7 @@ elif kat == "bulasik_makinesi":
 else:
     urun["ekran_inc"] = st.sidebar.selectbox("Ekran (inç)", [24, 32, 40, 43, 50, 55, 65, 75, 85], index=5)
     urun["cozunurluk"] = st.sidebar.selectbox("Çözünürlük", ["hd", "fhd", "4k", "8k"], index=2)
-    urun["panel"] = st.sidebar.selectbox("Panel", ["led", "qled", "oled", "miniled", "nanocell"])
+    urun["panel"] = st.sidebar.selectbox("Panel", ["led", "qled", "oled", "miniled", "nanocell", "qned"])
     urun["yenileme_hz"] = st.sidebar.selectbox("Yenileme (Hz)", [50, 60, 100, 120, 144], index=1)
     urun["isletim_sistemi"] = st.sidebar.selectbox("İşletim sistemi",
                                                    ["android", "google_tv", "tizen", "webos", "vidaa", "diger"])
