@@ -1,0 +1,7 @@
+yaklasim,model,mae_tl,mape_yuzde
+tek_model,linear,11604,14.8
+kategori_basina,linear,11673,14.6
+tek_model,random_forest,10794,12.0
+kategori_basina,random_forest,10802,12.1
+tek_model,xgboost,9376,11.3
+kategori_basina,xgboost,10168,10.3
