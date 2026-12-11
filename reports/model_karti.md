@@ -45,16 +45,16 @@ Yalnızca derste işlenen modeller kullanıldı. Ön işleme ve model tek bir `P
 - **Seçilen:** kategori başına rassal orman.
 
 **Zaman modeli**
-- **Hedef:** endeksin h ay sonraki toplam yüzde değişimi.
+- **Hedef:** endeksin gelecek ayki yüzde değişimi. 3 ve 6 aylık tahmin, bu tahmin ay ay ileri taşınarak bulunur (her ayın tahmini bir sonraki ayın girdisi olur). Böylece 1, 3 ve 6 aylık tahminler tek bir fiyat yolunun parçasıdır ve birbiriyle tutarlıdır. Gelecekteki dolar değişiminin son 3 ayın ortalaması kadar süreceği varsayılır.
 - **Girdiler:** geçmiş aylık değişimler, dolar değişimi, ay bilgisi.
 - **Bölme:** tahmin başlangıcı 2024 sonuna kadar olan aylar eğitim, 2025-01'den sonrası test.
-- **Ayar ve model seçimi:** eğitim döneminde `TimeSeriesSplit` ile. Doğrulama ayının hedefi eğitime sızmasın diye araya h ay boşluk bırakıldı.
+- **Ayar ve model seçimi:** eğitim döneminde `TimeSeriesSplit` ile. Her katta model yalnızca o ana kadarki verilerle eğitilir, sonraki aylarda 1/3/6 aylık tahminleri denenir.
 - **Denenenler:**
   - taban ("son 12 ayın ortalama artışı sürer")
   - doğrusal regresyon
   - Ridge
   - rassal orman
-- **Seçilen:** büyük mutfak ve çamaşır endekslerinde taban, ses-görüntü (TV) endeksinde Ridge.
+- **Seçilen:** üç endekste de Ridge. CV hatası üç endekste de tabandan düşük.
 
 **Segmentler**
 - **Girdiler:** log(fiyat) ve ana boyut (litre, kg, kişilik, inç), ölçeklenmiş.
@@ -84,15 +84,15 @@ Seçilen modelin kategori bazında sonuçları:
 
 **Zaman modeli – test dönemi (2025–2026)**
 
-Ortalama mutlak hata yüzde puan cinsindendir; 1, 3 ve 6 aylık ufukların ortalamasıdır.
+Ortalama mutlak hata yüzde puan cinsindendir; 1, 3 ve 6 aylık ufukların ortalamasıdır. Kalın: seçilen model.
 
 | Endeks | Taban | Doğrusal | Ridge | Rassal orman |
 | --- | --- | --- | --- | --- |
-| Büyük mutfak | 2,75 | 2,51 | 2,32 | 7,04 |
-| Çamaşır/kurutma | 2,81 | 2,68 | 2,54 | 5,46 |
-| Ses-görüntü | 2,95 | 2,97 | 2,87 | 3,98 |
+| Büyük mutfak | 2,75 | 2,42 | **1,99** | 2,00 |
+| Çamaşır/kurutma | 2,81 | 2,87 | **2,52** | 2,40 |
+| Ses-görüntü | 2,95 | 3,03 | **2,99** | 3,49 |
 
-Testte Ridge biraz daha iyi çıktı. Ancak model seçimi testten önce, eğitim dönemindeki CV hatasıyla yapıldı ve orada taban iki endekste önde idi. Seçimi teste bakarak değiştirmedik, çünkü bu da bir sızıntı olurdu.
+Model seçimi testten önce, eğitim dönemindeki CV hatasıyla yapıldı. Seçilen Ridge, testte iki endekste tabandan belirgin biçimde iyi. TV'de (ses-görüntü) ise tabanla neredeyse aynı.
 
 ## 5. Bilinen sınırlar
 
@@ -100,7 +100,7 @@ Testte Ridge biraz daha iyi çıktı. Ancak model seçimi testten önce, eğitim
 - **Tek bir hafta.** Bütün fiyatlar Aralık 2026'da toplandı. Fiyat modeli zamanla eskir; zaman modeliyle güncellenir, ama bu bir yaklaşıktır.
 - **Kategori endeksi ürün endeksi değil.** Bir modelin fiyatı, kategorinin ortalamasından farklı hareket edebilir (yeni model çıkışı, stok eritme).
 - **Az ürünü olan markalar** (Beko 25, Samsung 38) ve uç ürünler (97" OLED, 999.999 TL) için hata büyüktür.
-- **TV'de 6 aylık tahmin.** 3 aylık tahminden düşük çıkıyor; ufuklar ayrı modellerle tahmin edildiği için tutarsızlık olabiliyor.
+- **TV'de 6 aylık tahmin 3 aylıktan düşük.** Bu bir tutarsızlık değil: TV endeksi Ağustos–Kasım 2026'da düştü (ör. Ekim %−3,7). Model önce küçük bir artış, sonra hafif bir geri çekilme bekliyor. Kampanya dönemlerinde TV fiyatı oynak olduğu için bu tahmin belirsizdir.
 - **Karar kuralı vergiler dışında maliyet saymaz.** Eski cihazın enerji maliyeti, taksit ve kur riski dahil değildir.
 - **Faiz değişirse** öneri de değişir. Kullanılan faiz arayüzde gösterilir.
 
@@ -117,7 +117,7 @@ Testte Ridge biraz daha iyi çıktı. Ancak model seçimi testten önce, eğitim
 | --- | --- | --- |
 | 1 | Tahmin hangi karara dönüşüyor? | "Şimdi al" ya da "bekle". |
 | 2 | Başarıyı TL ile ölçebiliyor muyum? | Evet: MAE ve RMSE TL cinsinden; karar, TL getiri karşılaştırmasına dayanıyor. |
-| 3 | Dummy ve basit kuralı geçtim mi? | Fiyat modelinde evet: MAPE %46 → %13. Zaman modelinde basit kural iki endekste geçilemedi, bu yüzden basit kural kullanılıyor. |
+| 3 | Dummy ve basit kuralı geçtim mi? | Evet. Fiyat modelinde MAPE %46 → %13. Zaman modelinde Ridge, "son 12 ay ortalaması" kuralını CV'de üç endekste de geçti. |
 | 4 | Her öznitelik tahmin anında var mı? | Evet. Ürün özellikleri kullanıcıdan gelir; zaman modeli yalnızca o aya kadar bilinen verileri kullanır. |
 | 5 | Bölme sahayı taklit ediyor mu? | Fiyatta rastgele bölme (ürünler bağımsız); zamanda geçmişle eğitim, gelecekle test. |
 | 6 | Eşiği maliyete göre seçtim mi? | Eşik keyfî değil: net mevduat getirisi, yani paranın fırsat maliyeti. |
