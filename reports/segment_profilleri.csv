@@ -1,0 +1,13 @@
+segment,kategori,urun_sayisi,ort_fiyat,min_fiyat,max_fiyat,ort_kisilik,ort_toplam_litre,ort_kapasite_kg,ort_ekran_inc
+Düşük fiyat · orta boy,bulasik_makinesi,48,33072.0,21999,41400,13.0,,,
+Orta fiyat · büyük boy,bulasik_makinesi,35,51354.0,33299,85000,14.0,,,
+Yüksek fiyat · küçük boy,bulasik_makinesi,28,56114.0,42500,102000,13.0,,,
+Düşük fiyat · küçük boy,buzdolabi,29,25606.0,16999,35499,,163.0,,
+Orta fiyat · orta boy,buzdolabi,124,53243.0,32999,80999,,433.0,,
+Yüksek fiyat · büyük boy,buzdolabi,125,90731.0,61299,209499,,573.0,,
+Düşük fiyat · küçük boy,camasir_makinesi,42,38370.0,24799,45999,,,10.0,
+Orta fiyat · büyük boy,camasir_makinesi,32,59668.0,43599,88800,,,12.0,
+Yüksek fiyat · orta boy,camasir_makinesi,33,59692.0,47800,117500,,,10.0,
+Düşük fiyat · küçük boy,televizyon,39,26389.0,8099,40499,,,,41.0
+Orta fiyat · orta boy,televizyon,74,66510.0,37999,138999,,,,64.0
+Yüksek fiyat · büyük boy,televizyon,20,291804.0,87999,999999,,,,85.0

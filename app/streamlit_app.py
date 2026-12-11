@@ -12,6 +12,7 @@ import streamlit as st
 KOK = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(KOK / "src"))
 from karar import FIYAT_MODEL_DOSYA, tahmin_et  # noqa: E402
+from segment import ANA_BOYUT, MODEL_DOSYA as SEGMENT_DOSYA, segment_bul  # noqa: E402
 
 st.set_page_config(page_title="FridgeCast", page_icon="🧊", layout="wide")
 
@@ -97,6 +98,12 @@ for kolon, ay in zip(kolonlar[1:], [1, 3, 6]):
     s = sonuclar[ay]
     kolon.metric(f"{ay} ay sonra", tl(s["gelecek_fiyat"]), f"%{s['beklenen_degisim'] * 100:+.1f}",
                  delta_color="inverse")
+
+# Ürün grubu (K-Means segmenti): fiyat + ana boyuta göre
+if SEGMENT_DOSYA.exists():
+    grup = segment_bul(kat, s1["bugunku_fiyat"], urun[ANA_BOYUT[kat][0]])
+    st.caption(f"Ürün grubu: **{grup}** — {kategori_adi.lower()} ürünleri fiyat ve boyuta göre "
+               "K-Means ile 3 gruba ayrıldı; bu ürün bu gruba düşüyor.")
 
 st.markdown("### Öneri")
 for ay in [1, 3, 6]:
