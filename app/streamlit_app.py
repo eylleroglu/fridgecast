@@ -26,6 +26,24 @@ MARKALAR = ["arcelik", "beko", "vestel", "bosch", "samsung", "lg", "grundig", "p
 TV_SATMAYAN = ["bosch", "profilo", "siemens"]  # veride TV'si yok → TV seçilince listede gösterilmez
 
 
+# Seçeneklerin ekranda görünen adları (veride kısa kod olarak tutuluyorlar)
+GORUNEN_AD = {
+    "arcelik": "Arçelik", "lg": "LG",
+    "inox": "İnox", "diger": "Diğer",
+    "ust_dondurucu": "Üstten dondurucu", "alt_dondurucu": "Alttan dondurucu", "gardirop": "Gardırop (çift kapı)",
+    "tek_kapi": "Tek kapı", "yari_ankastre": "Yarı ankastre",
+    "hd": "HD", "fhd": "Full HD", "4k": "4K", "8k": "8K",
+    "led": "LED", "qled": "QLED", "oled": "OLED", "miniled": "Mini LED", "nanocell": "NanoCell", "qned": "QNED",
+    "android": "Android TV", "google_tv": "Google TV", "webos": "webOS", "vidaa": "VIDAA",
+}
+
+
+def goster(kod):
+    """Kısa kodu ekranda okunur hale getirir: 'arcelik' → 'Arçelik', 'a' → 'A'."""
+    kod = str(kod)
+    return GORUNEN_AD.get(kod, kod.upper() if len(kod) == 1 else kod[:1].upper() + kod[1:])
+
+
 def tl(x):
     return f"{x:,.0f} TL".replace(",", ".")
 
@@ -36,13 +54,13 @@ kategori_adi = st.sidebar.selectbox("Kategori", list(KATEGORILER))
 kat = KATEGORILER[kategori_adi]
 urun = {"kategori": kat}
 markalar = [m for m in MARKALAR if not (kat == "televizyon" and m in TV_SATMAYAN)]
-urun["marka"] = st.sidebar.selectbox("Marka", markalar)
-urun["enerji_sinifi"] = st.sidebar.selectbox("Enerji sınıfı", ["a", "b", "c", "d", "e", "f", "g"], index=2)
-urun["renk"] = st.sidebar.selectbox("Renk", ["beyaz", "inox", "siyah", "gri", "diger"])
+urun["marka"] = st.sidebar.selectbox("Marka", markalar, format_func=goster)
+urun["enerji_sinifi"] = st.sidebar.selectbox("Enerji sınıfı", ["a", "b", "c", "d", "e", "f", "g"], index=2, format_func=goster)
+urun["renk"] = st.sidebar.selectbox("Renk", ["beyaz", "inox", "siyah", "gri", "diger"], format_func=goster)
 
 if kat == "buzdolabi":
     urun["toplam_litre"] = st.sidebar.number_input("Toplam hacim (litre)", 50, 900, 450, 10)
-    urun["tip"] = st.sidebar.selectbox("Tip", ["ust_dondurucu", "alt_dondurucu", "gardirop", "tek_kapi", "mini"])
+    urun["tip"] = st.sidebar.selectbox("Tip", ["ust_dondurucu", "alt_dondurucu", "gardirop", "tek_kapi", "mini"], format_func=goster)
     urun["no_frost"] = int(st.sidebar.checkbox("No Frost", True))
     urun["ankastre"] = int(st.sidebar.checkbox("Ankastre"))
     urun["inverter"] = int(st.sidebar.checkbox("Inverter kompresör"))
@@ -57,16 +75,17 @@ elif kat == "camasir_makinesi":
 elif kat == "bulasik_makinesi":
     urun["kisilik"] = st.sidebar.number_input("Kişilik", 6, 16, 13)
     urun["program_sayisi"] = st.sidebar.number_input("Program sayısı", 3, 12, 5)
-    urun["montaj"] = st.sidebar.selectbox("Montaj", ["solo", "ankastre", "yari_ankastre"])
+    urun["montaj"] = st.sidebar.selectbox("Montaj", ["solo", "ankastre", "yari_ankastre"], format_func=goster)
     urun["ucuncu_sepet"] = int(st.sidebar.checkbox("Üçüncü sepet"))
     urun["ses_db"] = st.sidebar.number_input("Ses (dB)", 35, 55, 44)
 else:
     urun["ekran_inc"] = st.sidebar.selectbox("Ekran (inç)", [24, 32, 40, 43, 50, 55, 65, 75, 85], index=5)
-    urun["cozunurluk"] = st.sidebar.selectbox("Çözünürlük", ["hd", "fhd", "4k", "8k"], index=2)
-    urun["panel"] = st.sidebar.selectbox("Panel", ["led", "qled", "oled", "miniled", "nanocell", "qned"])
+    urun["cozunurluk"] = st.sidebar.selectbox("Çözünürlük", ["hd", "fhd", "4k", "8k"], index=2, format_func=goster)
+    urun["panel"] = st.sidebar.selectbox("Panel", ["led", "qled", "oled", "miniled", "nanocell", "qned"], format_func=goster)
     urun["yenileme_hz"] = st.sidebar.selectbox("Yenileme (Hz)", [50, 60, 100, 120, 144], index=1)
     urun["isletim_sistemi"] = st.sidebar.selectbox("İşletim sistemi",
-                                                   ["android", "google_tv", "tizen", "webos", "vidaa", "diger"])
+                                                   ["android", "google_tv", "tizen", "webos", "vidaa", "diger"],
+                                                   format_func=goster)
 
 model_var = FIYAT_MODEL_DOSYA.exists()
 st.sidebar.divider()
@@ -91,7 +110,7 @@ except Exception as e:  # ör. bu kategori için model yok
     st.stop()
 
 s1 = sonuclar[1]
-st.subheader(f"{kategori_adi} – {urun['marka'].title()}")
+st.subheader(f"{kategori_adi} – {goster(urun['marka'])}")
 kolonlar = st.columns(4)
 kolonlar[0].metric("Bugün", tl(s1["bugunku_fiyat"]), help=s1["fiyat_kaynagi"])
 for kolon, ay in zip(kolonlar[1:], [1, 3, 6]):
@@ -119,7 +138,7 @@ if "paket" not in st.session_state:
     st.session_state.paket = []
 c1, c2 = st.columns([1, 1])
 if c1.button("Bu ürünü pakete ekle"):
-    st.session_state.paket.append({"ad": f"{kategori_adi} ({urun['marka']})", "urun": dict(urun)})
+    st.session_state.paket.append({"ad": f"{kategori_adi} ({goster(urun['marka'])})", "urun": dict(urun)})
 if c2.button("Paketi temizle"):
     st.session_state.paket = []
 
