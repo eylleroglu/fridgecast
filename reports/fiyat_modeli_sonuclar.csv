@@ -1,10 +1,10 @@
 yaklasim,model,model_adi,cv_log_mae,mae_tl,rmse_tl,r2,mape_yuzde
-kategori_basina,rassal_orman,Rassal orman,0.1193,9476,19289,0.863,13.4
-tek_model,rassal_orman,Rassal orman,0.1204,9366,19060,0.866,13.3
-tek_model,svr,Destek vektör regresyonu (SVR),0.1267,9771,18478,0.874,14.3
-kategori_basina,svr,Destek vektör regresyonu (SVR),0.1314,10453,22195,0.819,14.5
-tek_model,karar_agaci,Karar ağacı,0.138,10951,26648,0.739,15.5
-kategori_basina,karar_agaci,Karar ağacı,0.138,12493,28456,0.702,16.6
+kategori_basina,rassal_orman,Rassal orman,0.1192,9525,19370,0.862,13.5
+tek_model,rassal_orman,Rassal orman,0.1203,9329,19122,0.865,13.3
+tek_model,svr,Destek vektör regresyonu (SVR),0.1267,9772,18483,0.874,14.3
+kategori_basina,svr,Destek vektör regresyonu (SVR),0.1314,10453,22194,0.819,14.5
+tek_model,karar_agaci,Karar ağacı,0.1373,8507,15169,0.915,14.6
+kategori_basina,karar_agaci,Karar ağacı,0.14,12389,26091,0.75,16.9
 kategori_basina,knn,K-en yakın komşu (KNN),0.1429,11923,24218,0.784,18.1
 tek_model,knn,K-en yakın komşu (KNN),0.1437,9298,17264,0.89,15.7
 tek_model,dogrusal,Doğrusal regresyon,0.146,9625,16075,0.905,14.7

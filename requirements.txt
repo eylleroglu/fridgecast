@@ -1,19 +1,22 @@
+# Sürümler sabit: models/*.joblib dosyaları bu sürümlerle (Python 3.13) kaydedildi.
+# Farklı scikit-learn/pandas sürümüyle modeller açılmayabilir.
+
 # Veri işleme
-pandas
-numpy
+pandas==3.0.6
+numpy==2.5.3
 
 # Modeller
-scikit-learn
+scikit-learn==1.9.1
 
 # Grafik
-matplotlib
+matplotlib==3.11.2
 
 # Veri indirme ve gizli anahtarlar
-evdspy
-python-dotenv
-requests
-beautifulsoup4
+evdspy==2.5.3
+python-dotenv==1.2.4
+requests==2.34.2
+beautifulsoup4==4.15.0
 
 # Model kaydetme ve arayüz
-joblib
-streamlit
+joblib==1.6.0
+streamlit==1.68.0
