@@ -22,9 +22,10 @@ KATEGORILER = {
     "Bulaşık makinesi": "bulasik_makinesi",
     "Televizyon": "televizyon",
 }
+SIMGE = {"Buzdolabı": "🧊", "Çamaşır makinesi": "🧺", "Bulaşık makinesi": "🍽️", "Televizyon": "📺"}
 MARKALAR = ["arcelik", "beko", "vestel", "bosch", "samsung", "lg", "grundig", "profilo", "siemens"]
 TV_SATMAYAN = ["bosch", "profilo", "siemens"]  # veride TV'si yok → TV seçilince listede gösterilmez
-
+AYLAR = [1, 3, 6]
 
 # Seçeneklerin ekranda görünen adları (veride kısa kod olarak tutuluyorlar)
 GORUNEN_AD = {
@@ -36,6 +37,8 @@ GORUNEN_AD = {
     "led": "LED", "qled": "QLED", "oled": "OLED", "miniled": "Mini LED", "nanocell": "NanoCell", "qned": "QNED",
     "android": "Android TV", "google_tv": "Google TV", "webos": "webOS", "vidaa": "VIDAA",
 }
+# Paket listesinde ürünün ana boyutunun birimi
+BIRIM = {"buzdolabi": " L", "camasir_makinesi": " kg", "bulasik_makinesi": " kişilik", "televizyon": " inç"}
 
 
 def goster(kod):
@@ -48,118 +51,189 @@ def tl(x):
     return f"{x:,.0f} TL".replace(",", ".")
 
 
-# ---------------- Kenar çubuğu: ürün özellikleri ----------------
-st.sidebar.header("Ürün")
-kategori_adi = st.sidebar.selectbox("Kategori", list(KATEGORILER))
-kat = KATEGORILER[kategori_adi]
-urun = {"kategori": kat}
-markalar = [m for m in MARKALAR if not (kat == "televizyon" and m in TV_SATMAYAN)]
-urun["marka"] = st.sidebar.selectbox("Marka", markalar, format_func=goster)
-urun["enerji_sinifi"] = st.sidebar.selectbox("Enerji sınıfı", ["a", "b", "c", "d", "e", "f", "g"], index=2, format_func=goster)
-urun["renk"] = st.sidebar.selectbox("Renk", ["beyaz", "inox", "siyah", "gri", "diger"], format_func=goster)
+def sayi(x):
+    """9.0 → '9', 9.5 → '9,5' (ekranda gösterim için)."""
+    return f"{x:g}".replace(".", ",")
 
-if kat == "buzdolabi":
-    urun["toplam_litre"] = st.sidebar.number_input("Toplam hacim (litre)", 50, 900, 450, 10)
-    urun["tip"] = st.sidebar.selectbox("Tip", ["ust_dondurucu", "alt_dondurucu", "gardirop", "tek_kapi", "mini"], format_func=goster)
-    urun["no_frost"] = int(st.sidebar.checkbox("No Frost", True))
-    urun["ankastre"] = int(st.sidebar.checkbox("Ankastre"))
-    urun["inverter"] = int(st.sidebar.checkbox("Inverter kompresör"))
-    urun["yukseklik_cm"] = st.sidebar.number_input("Yükseklik (cm)", 50, 220, 185)
-elif kat == "camasir_makinesi":
-    urun["kapasite_kg"] = st.sidebar.number_input("Kapasite (kg)", 5.0, 15.0, 9.0, 0.5)
-    urun["devir_rpm"] = st.sidebar.selectbox("Devir", [800, 1000, 1200, 1400, 1600], index=3)
-    urun["program_sayisi"] = st.sidebar.number_input("Program sayısı", 5, 30, 15)
-    urun["buhar"] = int(st.sidebar.checkbox("Buhar"))
-    urun["inverter_motor"] = int(st.sidebar.checkbox("Inverter motor", True))
-    urun["kurutmali"] = int(st.sidebar.checkbox("Kurutmalı"))
-elif kat == "bulasik_makinesi":
-    urun["kisilik"] = st.sidebar.number_input("Kişilik", 6, 16, 13)
-    urun["program_sayisi"] = st.sidebar.number_input("Program sayısı", 3, 12, 5)
-    urun["montaj"] = st.sidebar.selectbox("Montaj", ["solo", "ankastre", "yari_ankastre"], format_func=goster)
-    urun["ucuncu_sepet"] = int(st.sidebar.checkbox("Üçüncü sepet"))
-    urun["ses_db"] = st.sidebar.number_input("Ses (dB)", 35, 55, 44)
-else:
-    urun["ekran_inc"] = st.sidebar.selectbox("Ekran (inç)", [24, 32, 40, 43, 50, 55, 65, 75, 85], index=5)
-    urun["cozunurluk"] = st.sidebar.selectbox("Çözünürlük", ["hd", "fhd", "4k", "8k"], index=2, format_func=goster)
-    urun["panel"] = st.sidebar.selectbox("Panel", ["led", "qled", "oled", "miniled", "nanocell", "qned"], format_func=goster)
-    urun["yenileme_hz"] = st.sidebar.selectbox("Yenileme (Hz)", [50, 60, 100, 120, 144], index=1)
-    urun["isletim_sistemi"] = st.sidebar.selectbox("İşletim sistemi",
-                                                   ["android", "google_tv", "tizen", "webos", "vidaa", "diger"],
-                                                   format_func=goster)
 
-model_var = FIYAT_MODEL_DOSYA.exists()
-st.sidebar.divider()
-gercek_fiyat = st.sidebar.number_input(
-    "Ürünün bugünkü fiyatını biliyorsanız (TL)" + ("" if model_var else " – zorunlu, fiyat modeli henüz yok"),
-    min_value=0, value=0, step=500)
-if gercek_fiyat > 0:
-    urun["fiyat_tl"] = gercek_fiyat
+def buton_sec(etiket, secenekler, varsayilan, anahtar, gosterim=goster):
+    """Seçenekleri yan yana butonlar olarak gösterir; her zaman bir seçim kalır."""
+    return st.segmented_control(etiket, secenekler, default=varsayilan, required=True,
+                                format_func=gosterim, key=anahtar)
 
-# ---------------- Ana sayfa ----------------
+
+def varsayilana_don(kat):
+    """Seçilen kategorinin bütün seçimlerini siler; sayfa varsayılan değerlerle yeniden çizilir."""
+    for k in [k for k in st.session_state if str(k).startswith(kat + "_")]:
+        del st.session_state[k]
+
+
+# ---------------- Üst kısım: kategori ----------------
 st.title("🧊 FridgeCast")
 st.caption("Beyaz eşya fiyat tahmincisi: bugün mü alsam, beklesem mi?")
 
-if not model_var and gercek_fiyat == 0:
-    st.info("Fiyat modeli henüz eğitilmedi. Soldan ürünün bugünkü fiyatını girin.")
-    st.stop()
+kategori_adi = st.segmented_control("Ne almak istiyorsunuz?", list(KATEGORILER), default="Buzdolabı",
+                                    required=True, format_func=lambda k: f"{SIMGE[k]} {k}", key="kategori")
+kat = KATEGORILER[kategori_adi]
+urun = {"kategori": kat}
 
-try:
-    sonuclar = {ay: tahmin_et(urun, ay) for ay in [1, 3, 6]}
-except Exception as e:  # ör. bu kategori için model yok
-    st.error(f"Tahmin yapılamadı: {e}")
-    st.stop()
+sol, sag = st.columns([1, 1.3], gap="large")
 
-s1 = sonuclar[1]
-st.subheader(f"{kategori_adi} – {goster(urun['marka'])}")
-kolonlar = st.columns(4)
-kolonlar[0].metric("Bugün", tl(s1["bugunku_fiyat"]), help=s1["fiyat_kaynagi"])
-for kolon, ay in zip(kolonlar[1:], [1, 3, 6]):
-    s = sonuclar[ay]
-    kolon.metric(f"{ay} ay sonra", tl(s["gelecek_fiyat"]), f"%{s['beklenen_degisim'] * 100:+.1f}",
-                 delta_color="inverse")
+# ---------------- Sol: ürün özellikleri ----------------
+with sol:
+    with st.container(border=True):
+        st.markdown("#### Ürün özellikleri")
+        markalar = [m for m in MARKALAR if not (kat == "televizyon" and m in TV_SATMAYAN)]
+        urun["marka"] = st.pills("Marka", markalar, default="arcelik", required=True,
+                                 format_func=goster, key=f"{kat}_marka")
 
-# Ürün grubu (K-Means segmenti): fiyat + ana boyuta göre
-if SEGMENT_DOSYA.exists():
-    grup = segment_bul(kat, s1["bugunku_fiyat"], urun[ANA_BOYUT[kat][0]])
-    st.caption(f"Ürün grubu: **{grup}** — {kategori_adi.lower()} ürünleri fiyat ve boyuta göre "
-               "K-Means ile 3 gruba ayrıldı; bu ürün bu gruba düşüyor.")
+        if kat == "buzdolabi":
+            urun["toplam_litre"] = st.slider("Toplam hacim (litre)", 80, 900, 450, 10, key=f"{kat}_litre")
+            urun["tip"] = buton_sec("Tip", ["alt_dondurucu", "ust_dondurucu", "gardirop", "tek_kapi"],
+                                    "alt_dondurucu", f"{kat}_tip")
+            urun["yukseklik_cm"] = st.slider("Yükseklik (cm)", 80, 210, 185, key=f"{kat}_yukseklik")
+            t1, t2, t3 = st.columns(3)
+            urun["no_frost"] = int(t1.toggle("No Frost", True, key=f"{kat}_nofrost"))
+            urun["ankastre"] = int(t2.toggle("Ankastre", key=f"{kat}_ankastre"))
+            urun["inverter"] = int(t3.toggle("Inverter", key=f"{kat}_inverter"))
+        elif kat == "camasir_makinesi":
+            urun["kapasite_kg"] = buton_sec("Kapasite (kg)", [7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 16.0],
+                                            9.0, f"{kat}_kapasite", sayi)
+            urun["devir_rpm"] = buton_sec("Devir (dakikada)", [800, 1000, 1200, 1400, 1600], 1400,
+                                          f"{kat}_devir", str)
+            urun["program_sayisi"] = st.slider("Program sayısı", 5, 30, 15, key=f"{kat}_program")
+            t1, t2, t3 = st.columns(3)
+            urun["buhar"] = int(t1.toggle("Buhar", key=f"{kat}_buhar"))
+            urun["inverter_motor"] = int(t2.toggle("Inverter motor", True, key=f"{kat}_inverter"))
+            urun["kurutmali"] = int(t3.toggle("Kurutmalı", key=f"{kat}_kurutmali"))
+        elif kat == "bulasik_makinesi":
+            urun["kisilik"] = buton_sec("Kişilik", [12, 13, 14, 15, 16], 13, f"{kat}_kisilik", str)
+            urun["montaj"] = buton_sec("Montaj", ["solo", "ankastre", "yari_ankastre"], "solo", f"{kat}_montaj")
+            urun["program_sayisi"] = st.slider("Program sayısı", 3, 12, 5, key=f"{kat}_program")
+            urun["ses_db"] = st.slider("Ses (dB) – düşük olan daha sessiz", 35, 55, 44, key=f"{kat}_ses")
+            urun["ucuncu_sepet"] = int(st.toggle("Üçüncü sepet", key=f"{kat}_sepet"))
+        else:
+            urun["ekran_inc"] = buton_sec("Ekran (inç)", [24, 32, 40, 43, 50, 55, 65, 75, 85, 100], 55,
+                                          f"{kat}_ekran", str)
+            urun["cozunurluk"] = buton_sec("Çözünürlük", ["hd", "fhd", "4k", "8k"], "4k", f"{kat}_cozunurluk")
+            urun["panel"] = buton_sec("Panel", ["led", "qled", "oled", "miniled", "nanocell", "qned"], "led",
+                                      f"{kat}_panel")
+            urun["yenileme_hz"] = buton_sec("Yenileme (Hz)", [50, 60, 100, 120, 144], 60, f"{kat}_hz", str)
+            urun["isletim_sistemi"] = buton_sec("İşletim sistemi",
+                                                ["android", "google_tv", "tizen", "webos", "vidaa", "diger"],
+                                                "android", f"{kat}_os")
 
-st.markdown("### Öneri")
-for ay in [1, 3, 6]:
-    s = sonuclar[ay]
-    simge = "🛒" if s["oneri"] == "Şimdi al" else "⏳"
-    st.markdown(f"**{ay} ay:** {simge} **{s['oneri']}** — {s['gerekce']}")
-st.caption(f"Kullanılan mevduat faizi: {sonuclar[3]['kullanilan_faiz']}")
+        urun["enerji_sinifi"] = buton_sec("Enerji sınıfı", ["a", "b", "c", "d", "e", "f", "g"], "c", f"{kat}_enerji")
+        urun["renk"] = buton_sec("Renk", ["beyaz", "inox", "siyah", "gri", "diger"], "beyaz", f"{kat}_renk")
+
+        model_var = FIYAT_MODEL_DOSYA.exists()
+        with st.expander("Ürünün bugünkü fiyatını biliyorum" + ("" if model_var else " (zorunlu)"),
+                         expanded=not model_var):
+            gercek_fiyat = st.number_input("Bugünkü fiyat (TL)", min_value=0, value=0, step=500,
+                                           key=f"{kat}_fiyat",
+                                           help="Girerseniz tahmin yerine bu fiyat kullanılır.")
+        if gercek_fiyat > 0:
+            urun["fiyat_tl"] = gercek_fiyat
+
+        st.button("↺ Varsayılanlara dön", on_click=varsayilana_don, args=(kat,), use_container_width=True)
+
+# ---------------- Sağ: tahmin ve öneri ----------------
+with sag:
+    if not model_var and gercek_fiyat == 0:
+        st.info("Fiyat modeli henüz eğitilmedi. Soldan ürünün bugünkü fiyatını girin.")
+        st.stop()
+
+    try:
+        sonuclar = {ay: tahmin_et(urun, ay) for ay in AYLAR}
+    except Exception as e:  # ör. bu kategori için model yok
+        st.error(f"Tahmin yapılamadı: {e}")
+        st.stop()
+
+    s1 = sonuclar[1]
+    boyut = urun[ANA_BOYUT[kat][0]]
+    urun_adi = f"{kategori_adi} · {goster(urun['marka'])} · {sayi(boyut)}{BIRIM[kat]}"
+
+    with st.container(border=True):
+        st.markdown(f"#### {SIMGE[kategori_adi]} {urun_adi}")
+        # 2 x 2 düzen: dar ekranlarda fiyatlar kesilmesin
+        ust, alt = st.columns(2), st.columns(2)
+        ust[0].metric("Bugün", tl(s1["bugunku_fiyat"]), help=s1["fiyat_kaynagi"])
+        for kolon, ay in zip([ust[1], alt[0], alt[1]], AYLAR):
+            s = sonuclar[ay]
+            kolon.metric(f"{ay} ay sonra", tl(s["gelecek_fiyat"]), f"%{s['beklenen_degisim'] * 100:+.1f}",
+                         delta_color="inverse")
+        # Ürün grubu (K-Means segmenti): fiyat + ana boyuta göre
+        if SEGMENT_DOSYA.exists():
+            grup = segment_bul(kat, s1["bugunku_fiyat"], boyut)
+            st.caption(f"Ürün grubu: **{grup}** · {kategori_adi.lower()} ürünleri fiyat ve boyuta göre "
+                       "K-Means ile 3 gruba ayrıldı.")
+
+    st.markdown("#### Öneri")
+    kartlar = st.columns(3)
+    for kart, ay in zip(kartlar, AYLAR):
+        s = sonuclar[ay]
+        with kart.container(border=True):
+            st.markdown(f"**{ay} ay**")
+            if s["oneri"] == "Şimdi al":
+                st.success("🛒 Şimdi al")
+            else:
+                st.info("⏳ Bekle")
+            st.caption(f"Fiyat artışı: **%{s['beklenen_degisim'] * 100:.1f}**  \n"
+                       f"Mevduat getirisi (net): **%{s['net_mevduat_getirisi'] * 100:.1f}**")
+    with st.expander("Bu öneri nasıl veriliyor?"):
+        st.markdown("Beklenen fiyat artışı, aynı sürede mevduatta bekleyen paranın net getirisiyle karşılaştırılır. "
+                    "Fiyat artışı daha büyükse **Şimdi al**, değilse **Bekle, parayı mevduatta tut** önerilir.")
+        for ay in AYLAR:
+            st.markdown(f"- **{ay} ay:** {sonuclar[ay]['gerekce']}")
+        st.caption(f"Kullanılan mevduat oranı: {sonuclar[3]['kullanilan_faiz']}")
 
 # ---------------- Paket ----------------
 st.divider()
-st.markdown("### Paket")
+st.markdown("### 🛍️ Paket")
 if "paket" not in st.session_state:
     st.session_state.paket = []
-c1, c2 = st.columns([1, 1])
-if c1.button("Bu ürünü pakete ekle"):
-    st.session_state.paket.append({"ad": f"{kategori_adi} ({goster(urun['marka'])})", "urun": dict(urun)})
-if c2.button("Paketi temizle"):
+
+b1, b2, _ = st.columns([1.3, 1, 2.5])
+if b1.button("➕ Bu ürünü pakete ekle", type="primary", use_container_width=True):
+    # Tahminler eklerken bir kez saklanır; her yenilemede yeniden hesaplanmaz
+    st.session_state.paket.append({"ad": urun_adi, "tahmin": sonuclar})
+    st.toast(f"Pakete eklendi: {urun_adi}")
+if b2.button("🗑️ Paketi temizle", use_container_width=True, disabled=not st.session_state.paket):
     st.session_state.paket = []
+    st.rerun()
 
 if st.session_state.paket:
-    satirlar, bugun, uc_ay = [], 0, 0
-    for p in st.session_state.paket:
-        s = tahmin_et(p["urun"], 3)
-        bugun += s["bugunku_fiyat"]
-        uc_ay += s["gelecek_fiyat"]
-        satirlar.append({"Ürün": p["ad"], "Bugün": tl(s["bugunku_fiyat"]), "3 ay sonra": tl(s["gelecek_fiyat"]),
-                         "Öneri (3 ay)": s["oneri"]})
-    st.table(satirlar)
-    st.markdown(f"**Toplam:** bugün {tl(bugun)} → 3 ay sonra {tl(uc_ay)} ({(uc_ay / bugun - 1) * 100:+.1f}%)")
+    toplam = {"bugun": 0, 1: 0, 3: 0, 6: 0}
+    baslik = st.columns([3, 2, 2, 2, 2, 1])
+    for kolon, ad in zip(baslik, ["Ürün", "Bugün", "1 ay sonra", "3 ay sonra", "6 ay sonra"]):
+        kolon.markdown(f"**{ad}**")
+    for i, p in enumerate(st.session_state.paket):
+        tahminler = p["tahmin"]
+        satir = st.columns([3, 2, 2, 2, 2, 1])
+        satir[0].write(p["ad"])
+        satir[1].write(tl(tahminler[1]["bugunku_fiyat"]))
+        toplam["bugun"] += tahminler[1]["bugunku_fiyat"]
+        for kolon, ay in zip(satir[2:5], AYLAR):
+            kolon.write(tl(tahminler[ay]["gelecek_fiyat"]))
+            toplam[ay] += tahminler[ay]["gelecek_fiyat"]
+        if satir[5].button("✖", key=f"sil_{i}", help="Paketten çıkar"):
+            st.session_state.paket.pop(i)
+            st.rerun()
+
+    with st.container(border=True):
+        t = st.columns(4)
+        t[0].metric("Paket bugün", tl(toplam["bugun"]))
+        for kolon, ay in zip(t[1:], AYLAR):
+            kolon.metric(f"{ay} ay sonra", tl(toplam[ay]), f"%{(toplam[ay] / toplam['bugun'] - 1) * 100:+.1f}",
+                         delta_color="inverse")
 else:
-    st.caption("Paket boş. Ürün seçip 'pakete ekle' deyin.")
+    st.caption("Paket boş. Ürünü seçip **Bu ürünü pakete ekle** butonuna basın.")
 
 # ---------------- Not ----------------
 st.divider()
 st.caption(
     "Kaynaklar: ürün fiyatları markaların resmi sitelerinden; fiyat endeksleri TÜİK (EVDS üzerinden, 2025=100); "
-    "dolar kuru ve mevduat faizi TCMB EVDS. Sınırlamalar: tahminler geçmiş eğilime dayanır, kampanya ve kur şokları "
-    "öngörülemez; mevduat getirisi son faizle ve basit faizle hesaplanır, stopaj %17,5 varsayılmıştır. "
-    "Bu bir ders projesidir, yatırım tavsiyesi değildir."
+    "dolar kuru ve mevduat oranları TCMB EVDS. Sınırlamalar: tahminler geçmiş eğilime dayanır, kampanya ve kur şokları "
+    "öngörülemez; mevduat getirisi son yayımlanan oranla ve basit getiri varsayımıyla hesaplanır, stopaj %17,5 "
+    "varsayılmıştır. Bu bir ders projesidir, yatırım tavsiyesi değildir."
 )

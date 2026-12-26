@@ -67,12 +67,12 @@ def tahmin_et(urun_ozellikleri, ay):
 
     if degisim > getiri:
         oneri = "Şimdi al"
-        gerekce = (f"Fiyatın {ay} ayda %{degisim * 100:.1f} artması bekleniyor; parayı faizde tutmanın "
-                   f"net getirisi %{getiri * 100:.1f}. Fiyat artışı faizden hızlı.")
+        gerekce = (f"Fiyatın {ay} ayda %{degisim * 100:.1f} artması bekleniyor; parayı mevduatta tutmanın "
+                   f"net getirisi %{getiri * 100:.1f}. Fiyat artışı mevduat getirisinden hızlı.")
     else:
-        oneri = "Bekle, parayı faizde tut"
-        gerekce = (f"Fiyatın {ay} ayda %{degisim * 100:.1f} değişmesi bekleniyor; faizin net getirisi "
-                   f"%{getiri * 100:.1f}. Faizde bekleyen para fiyat artışından fazla kazandırıyor.")
+        oneri = "Bekle, parayı mevduatta tut"
+        gerekce = (f"Fiyatın {ay} ayda %{degisim * 100:.1f} değişmesi bekleniyor; mevduatın net getirisi "
+                   f"%{getiri * 100:.1f}. Mevduatta bekleyen para fiyat artışından fazla kazandırıyor.")
 
     return {
         "kategori": kategori,
@@ -82,7 +82,7 @@ def tahmin_et(urun_ozellikleri, ay):
         "beklenen_degisim": degisim,
         "gelecek_fiyat": round(gelecek),
         "net_mevduat_getirisi": getiri,
-        "kullanilan_faiz": f"%{yillik_faiz:.2f} yıllık ({faiz_tarihi:%Y-%m}), stopaj %{STOPAJ_ORANI * 100:.1f}",
+        "kullanilan_faiz": f"%{yillik_faiz:.2f} yıllık mevduat oranı ({faiz_tarihi:%Y-%m}), stopaj %{STOPAJ_ORANI * 100:.1f}",
         "oneri": oneri,
         "gerekce": gerekce,
     }
@@ -111,7 +111,7 @@ if __name__ == "__main__":
         for u in ornekler:
             s = tahmin_et(u, ay)
             print(f"{s['kategori']:18s} bugün {s['bugunku_fiyat']:>7,} TL → {s['gelecek_fiyat']:>7,} TL "
-                  f"(%{s['beklenen_degisim'] * 100:+.1f})  faiz net %{s['net_mevduat_getirisi'] * 100:.1f}  → {s['oneri']}")
+                  f"(%{s['beklenen_degisim'] * 100:+.1f})  mevduat net %{s['net_mevduat_getirisi'] * 100:.1f}  → {s['oneri']}")
         p = paket_hesapla(ornekler, ay)
         print(f"Paket toplamı: bugün {p['toplam_bugun']:,} TL → {ay} ay sonra {p['toplam_gelecek']:,} TL")
-    print("\nKullanılan faiz (3 ay):", tahmin_et(ornekler[0], 3)["kullanilan_faiz"])
+    print("\nKullanılan mevduat oranı (3 ay):", tahmin_et(ornekler[0], 3)["kullanilan_faiz"])
