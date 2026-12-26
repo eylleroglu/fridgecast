@@ -27,7 +27,7 @@ Etiketler gerçek hayattan gelir: sitede yazan liste fiyatı ve resmi endeks de�
 - **Gerçek test:** veride olmayan 10 güncel üründe ortalama mutlak hata %17,8.
 - **Zaman modeli:** 2024 sonuna kadar eğitildi, Ocak 2025 – Ekim 2026 döneminde test edildi.
 
-Ayrıntılar: `reports/fiyat_modeli_sonuclar.csv`, `reports/zaman_modeli_sonuclar.csv`, `reports/gercek_test_sonuc.csv`, `reports/model_karti.md`.
+Ayrıntılar: `reports/fiyat_modeli_sonuclar.csv`, `reports/zaman_modeli_sonuclar.csv`, `reports/gercek_test_sonuc.csv`.
 
 ## Kurulum
 
@@ -80,27 +80,19 @@ fridgecast/
 ├── data/processed/        # temizlenmiş ürün verisi
 ├── models/                # kaydedilmiş modeller (.joblib)
 ├── notebooks/             # keşif defterleri
-├── reports/               # sonuç tabloları, rapor ve grafikler
+├── reports/               # sonuç tabloları ve grafikler
 └── src/                   # veri indirme, temizlik, modeller, karar kuralı
 ```
 
-## Sunum dosyaları
+## Grafikler
 
 | Ne | Dosya |
 | --- | --- |
-| Slayt sırası, konuşma notları, olası sorular | `reports/sunum_plani.md` |
-| Projenin tamamını anlatan Word raporu | `reports/FridgeCast_Proje_Raporu.docx` |
-| Model kartı (amaç, veri, metrikler, sınırlar) | `reports/model_karti.md` |
 | Toplanan veri | `reports/figures/sunum_veri_ozeti.png`, `sunum_fiyat_dagilimi.png` |
 | Fiyat modeli karşılaştırması | `reports/figures/sunum_model_karsilastirma.png` |
 | Gerçek – tahmin, ağaç derinliği, özellik önemi | `reports/figures/fiyat_gercek_tahmin.png`, `fiyat_agac_derinlik.png`, `fiyat_ozellik_onemi.png` |
 | Zaman modeli testi (2025–2026) | `reports/figures/zaman_modeli_test_3ay.png` |
 | K-Means ürün grupları | `reports/figures/segment_k_secimi.png`, `segment_dagilim.png`, `segment_dendrogram.png` |
-
-**Demo önerisi (2 dakika):**
-1. Buzdolabı → Arçelik, 500 L, No Frost: bugünkü fiyat, 1/3/6 ay tahmini ve "Ürün grubu" satırı.
-2. Öneri kısmı: "Şimdi al" kutusu ve "Beklerseniz ne olur?" kartları (her süre için kaç TL fark).
-3. "Pakete ekle" → çamaşır makinesi ve TV'yi de ekleyip paket toplamını gösterin.
 
 ## Sınırlamalar
 
