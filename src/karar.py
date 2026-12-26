@@ -1,7 +1,7 @@
 """Birleştirme ve karar kuralı: bugünkü fiyat + beklenen değişim → "Şimdi al" / "Bekle".
 
 gelecek_fiyat = bugünkü_fiyat × (1 + beklenen_değişim)
-Beklenen fiyat artışı > aynı süredeki net mevduat getirisi → "Şimdi al", değilse "Bekle".
+Fiyatın artması bekleniyorsa → "Şimdi al"; değişmemesi ya da düşmesi bekleniyorsa → "Bekle".
 
 Kullanım:
     from karar import tahmin_et
@@ -12,35 +12,12 @@ import sys
 from pathlib import Path
 
 import joblib
-import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from zaman_modeli import beklenen_degisim  # noqa: E402
 
 KOK = Path(__file__).resolve().parent.parent
 FIYAT_MODEL_DOSYA = KOK / "models" / "fiyat_modeli.joblib"
-
-# TL mevduat faizine uygulanan stopaj (vergi) oranı, 6 aya kadar vadeli hesaplar.
-# Kaynak: 09.07.2025 tarihli Resmî Gazete, Cumhurbaşkanı Kararı (32951 sayılı) → %17,5.
-# 10.12.2026 itibarıyla yeni bir değişiklik bulunamadı; değişirse buradan güncelleyin.
-STOPAJ_ORANI = 0.175
-
-# Süre (ay) → EVDS'deki faiz sütunu (1 aya / 3 aya / 6 aya kadar vadeli)
-FAIZ_SUTUNU = {1: "mevduat_1ay", 3: "mevduat_3ay", 6: "mevduat_6ay"}
-
-
-def net_mevduat_getirisi(ay):
-    """Bugün yatırılan paranın 'ay' sonra elde edeceği net getiri (0.08 = %8).
-
-    En son yayımlanan aylık ortalama yıllık faiz kullanılır, basit faiz varsayılır.
-    """
-    kur_faiz = pd.read_csv(KOK / "data" / "raw" / "evds_kur_faiz.csv", parse_dates=["tarih"])
-    sutun = FAIZ_SUTUNU[ay]
-    son = kur_faiz.dropna(subset=[sutun]).iloc[-1]
-    yillik = son[sutun] / 100
-    brut = yillik * ay / 12
-    return brut * (1 - STOPAJ_ORANI), son["tarih"], son[sutun]
-
 
 def bugunku_fiyat(urun_ozellikleri):
     """Bugünkü fiyat: kullanıcı gerçek fiyatı ('fiyat_tl') verdiyse o, yoksa Model 1 tahmini."""
@@ -63,16 +40,14 @@ def tahmin_et(urun_ozellikleri, ay):
     fiyat, fiyat_kaynagi = bugunku_fiyat(urun_ozellikleri)
     degisim = beklenen_degisim(kategori, ay)
     gelecek = fiyat * (1 + degisim)
-    getiri, faiz_tarihi, yillik_faiz = net_mevduat_getirisi(ay)
 
-    if degisim > getiri:
+    # Fiyat artacaksa beklemek pahalıya patlar → şimdi al; artmayacak/düşecekse → bekle
+    if degisim > 0:
         oneri = "Şimdi al"
-        gerekce = (f"Fiyatın {ay} ayda %{degisim * 100:.1f} artması bekleniyor; parayı mevduatta tutmanın "
-                   f"net getirisi %{getiri * 100:.1f}. Fiyat artışı mevduat getirisinden hızlı.")
+        gerekce = f"Fiyatın {ay} ayda %{degisim * 100:.1f} artması bekleniyor; beklerseniz daha pahalıya alırsınız."
     else:
-        oneri = "Bekle, parayı mevduatta tut"
-        gerekce = (f"Fiyatın {ay} ayda %{degisim * 100:.1f} değişmesi bekleniyor; mevduatın net getirisi "
-                   f"%{getiri * 100:.1f}. Mevduatta bekleyen para fiyat artışından fazla kazandırıyor.")
+        oneri = "Bekle"
+        gerekce = f"Fiyatın {ay} ayda %{abs(degisim) * 100:.1f} düşmesi bekleniyor; beklerseniz daha ucuza alabilirsiniz."
 
     return {
         "kategori": kategori,
@@ -81,8 +56,6 @@ def tahmin_et(urun_ozellikleri, ay):
         "fiyat_kaynagi": fiyat_kaynagi,
         "beklenen_degisim": degisim,
         "gelecek_fiyat": round(gelecek),
-        "net_mevduat_getirisi": getiri,
-        "kullanilan_faiz": f"%{yillik_faiz:.2f} yıllık mevduat oranı ({faiz_tarihi:%Y-%m}), stopaj %{STOPAJ_ORANI * 100:.1f}",
         "oneri": oneri,
         "gerekce": gerekce,
     }
@@ -111,7 +84,6 @@ if __name__ == "__main__":
         for u in ornekler:
             s = tahmin_et(u, ay)
             print(f"{s['kategori']:18s} bugün {s['bugunku_fiyat']:>7,} TL → {s['gelecek_fiyat']:>7,} TL "
-                  f"(%{s['beklenen_degisim'] * 100:+.1f})  mevduat net %{s['net_mevduat_getirisi'] * 100:.1f}  → {s['oneri']}")
+                  f"(%{s['beklenen_degisim'] * 100:+.1f})  → {s['oneri']}")
         p = paket_hesapla(ornekler, ay)
         print(f"Paket toplamı: bugün {p['toplam_bugun']:,} TL → {ay} ay sonra {p['toplam_gelecek']:,} TL")
-    print("\nKullanılan mevduat oranı (3 ay):", tahmin_et(ornekler[0], 3)["kullanilan_faiz"])

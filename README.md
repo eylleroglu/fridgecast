@@ -6,7 +6,7 @@ BİL405 Makine Öğrenmesi dersi projesi. Buzdolabı, çamaşır makinesi, bula�
 
 1. Ürün özelliklerinden **bugünkü fiyatı** tahmin eder (Model 1 – fiyat modeli).
 2. Fiyatın **1, 3 ve 6 ay sonraki** değerini tahmin eder (Model 2 – zaman modeli).
-3. Beklenen fiyat artışını net mevduat getirisiyle karşılaştırıp **"Şimdi al" / "Bekle"** önerisi verir.
+3. Fiyatın artması bekleniyorsa **"Şimdi al"**, değişmemesi ya da düşmesi bekleniyorsa **"Bekle"** önerisi verir.
 4. Ürünün kendi kategorisinde hangi fiyat/boyut grubunda olduğunu gösterir (K-Means).
 5. Birden fazla ürün seçilirse paketin toplam fiyatını bugün ve ileriki aylar için gösterir.
 
@@ -17,7 +17,7 @@ BİL405 Makine Öğrenmesi dersi projesi. Buzdolabı, çamaşır makinesi, bula�
 | Ürün fiyatı ve teknik özellikler (629 ürün) | Markaların resmi siteleri |
 | Kategori fiyat endeksleri (aylık) | TÜİK TÜFE alt endeksleri, EVDS üzerinden |
 | Beyaz eşya fiyat endeksi (aylık) | FRED, `CP0530TRM086NEST` |
-| Dolar/TL kuru, mevduat faizi (aylık) | TCMB EVDS |
+| Dolar/TL kuru (aylık) | TCMB EVDS |
 
 Etiketler gerçek hayattan gelir: sitede yazan liste fiyatı ve resmi endeks değeri. Her ürün satırında kaynak URL'si ve toplama tarihi vardır. Veri toplama kuralları için: `reports/robots_ozeti.md`.
 
@@ -95,12 +95,11 @@ fridgecast/
 | Fiyat modeli karşılaştırması | `reports/figures/sunum_model_karsilastirma.png` |
 | Gerçek – tahmin, ağaç derinliği, özellik önemi | `reports/figures/fiyat_gercek_tahmin.png`, `fiyat_agac_derinlik.png`, `fiyat_ozellik_onemi.png` |
 | Zaman modeli testi (2025–2026) | `reports/figures/zaman_modeli_test_3ay.png` |
-| Karar kuralının mantığı (fiyat artışı ve faiz) | `reports/figures/sunum_fiyat_ve_faiz.png` |
 | K-Means ürün grupları | `reports/figures/segment_k_secimi.png`, `segment_dagilim.png`, `segment_dendrogram.png` |
 
 **Demo önerisi (2 dakika):**
 1. Buzdolabı → Arçelik, 500 L, No Frost: bugünkü fiyat, 1/3/6 ay tahmini ve "Ürün grubu" satırı.
-2. Öneri kısmı: neden "bekle" dediğini faizle açıklayın.
+2. Öneri kısmı: 1/3/6 ayda beklenen fiyat değişimine göre "Şimdi al" ya da "Bekle".
 3. "Pakete ekle" → çamaşır makinesi ve TV'yi de ekleyip paket toplamını gösterin.
 
 ## Sınırlamalar

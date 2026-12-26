@@ -178,14 +178,11 @@ with sag:
                 st.success("🛒 Şimdi al")
             else:
                 st.info("⏳ Bekle")
-            st.caption(f"Fiyat artışı: **%{s['beklenen_degisim'] * 100:.1f}**  \n"
-                       f"Mevduat getirisi (net): **%{s['net_mevduat_getirisi'] * 100:.1f}**")
+            st.caption(f"Beklenen fiyat değişimi: **%{s['beklenen_degisim'] * 100:+.1f}**")
     with st.expander("Bu öneri nasıl veriliyor?"):
-        st.markdown("Beklenen fiyat artışı, aynı sürede mevduatta bekleyen paranın net getirisiyle karşılaştırılır. "
-                    "Fiyat artışı daha büyükse **Şimdi al**, değilse **Bekle, parayı mevduatta tut** önerilir.")
+        st.markdown("Fiyatın artması bekleniyorsa **Şimdi al**, değişmemesi ya da düşmesi bekleniyorsa **Bekle** önerilir.")
         for ay in AYLAR:
             st.markdown(f"- **{ay} ay:** {sonuclar[ay]['gerekce']}")
-        st.caption(f"Kullanılan mevduat oranı: {sonuclar[3]['kullanilan_faiz']}")
 
 # ---------------- Paket ----------------
 st.divider()
@@ -233,7 +230,6 @@ else:
 st.divider()
 st.caption(
     "Kaynaklar: ürün fiyatları markaların resmi sitelerinden; fiyat endeksleri TÜİK (EVDS üzerinden, 2025=100); "
-    "dolar kuru ve mevduat oranları TCMB EVDS. Sınırlamalar: tahminler geçmiş eğilime dayanır, kampanya ve kur şokları "
-    "öngörülemez; mevduat getirisi son yayımlanan oranla ve basit getiri varsayımıyla hesaplanır, stopaj %17,5 "
-    "varsayılmıştır. Bu bir ders projesidir, yatırım tavsiyesi değildir."
+    "dolar kuru TCMB EVDS. Sınırlamalar: tahminler geçmiş eğilime dayanır, kampanya ve kur şokları "
+    "öngörülemez. Bu bir ders projesidir, yatırım tavsiyesi değildir."
 )
