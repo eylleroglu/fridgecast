@@ -6,7 +6,7 @@ BİL405 Makine Öğrenmesi dersi projesi. Buzdolabı, çamaşır makinesi, bula�
 
 1. Ürün özelliklerinden **bugünkü fiyatı** tahmin eder (Model 1 – fiyat modeli).
 2. Fiyatın **1, 3 ve 6 ay sonraki** değerini tahmin eder (Model 2 – zaman modeli).
-3. Fiyatın artması bekleniyorsa **"Şimdi al"**, değişmemesi ya da düşmesi bekleniyorsa **"Bekle"** önerisi verir.
+3. Bugün ve 1/3/6 ay sonrası içinde tahmini fiyatın en düşük olduğu anı önerir: en ucuz bugünse **"Şimdi al"**, sonraysa **"N ay bekle"**. Her süre için beklemenin kaç TL'ye mal olacağını gösterir.
 4. Ürünün kendi kategorisinde hangi fiyat/boyut grubunda olduğunu gösterir (K-Means).
 5. Birden fazla ürün seçilirse paketin toplam fiyatını bugün ve ileriki aylar için gösterir.
 
@@ -99,7 +99,7 @@ fridgecast/
 
 **Demo önerisi (2 dakika):**
 1. Buzdolabı → Arçelik, 500 L, No Frost: bugünkü fiyat, 1/3/6 ay tahmini ve "Ürün grubu" satırı.
-2. Öneri kısmı: 1/3/6 ayda beklenen fiyat değişimine göre "Şimdi al" ya da "Bekle".
+2. Öneri kısmı: "Şimdi al" kutusu ve "Beklerseniz ne olur?" kartları (her süre için kaç TL fark).
 3. "Pakete ekle" → çamaşır makinesi ve TV'yi de ekleyip paket toplamını gösterin.
 
 ## Sınırlamalar

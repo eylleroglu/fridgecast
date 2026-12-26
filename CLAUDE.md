@@ -84,8 +84,9 @@ Evet/hayır sütunları `1` / `0` olarak tutulur. Hedef: kategori başına 100�
 ### Birleştirme ve karar kuralı
 - `gelecek_fiyat = bugünkü_tahmin × (1 + beklenen_değişim)`
 - Karar kuralı (26.12.2026'da sadeleştirildi, mevduat karşılaştırması kaldırıldı):
-  - Fiyatın artması bekleniyorsa (beklenen değişim > 0) → **"Şimdi al"**
-  - Değişmemesi ya da düşmesi bekleniyorsa → **"Bekle"**
+  - Her süre için: fiyatın artması bekleniyorsa → **"Şimdi al"**, değilse → **"Bekle"** (`tahmin_et`)
+  - Arayüzdeki tek öneri `en_uygun_zaman()`: bugün ve 1/3/6 ay içinde tahmini fiyatı en düşük olan an
+    (en ucuz bugünse "Şimdi al", N ay sonraysa "N ay bekle")
 - Hepsi tek bir `tahmin_et(urun_ozellikleri, ay)` fonksiyonundan çağrılabilir olmalı.
 
 ## 6. Klasör yapısı

@@ -2,6 +2,7 @@
 
 gelecek_fiyat = bugünkü_fiyat × (1 + beklenen_değişim)
 Fiyatın artması bekleniyorsa → "Şimdi al"; değişmemesi ya da düşmesi bekleniyorsa → "Bekle".
+Tek öneri için en_uygun_zaman(): bugün, 1, 3 ve 6 ay içinde tahmini fiyatı en düşük olan an seçilir.
 
 Kullanım:
     from karar import tahmin_et
@@ -59,6 +60,18 @@ def tahmin_et(urun_ozellikleri, ay):
         "oneri": oneri,
         "gerekce": gerekce,
     }
+
+
+def en_uygun_zaman(sonuclar):
+    """1/3/6 aylık tahminlerden tek bir öneri çıkarır: fiyatın en düşük olacağı an.
+
+    sonuclar: {1: tahmin_et(..., 1), 3: ..., 6: ...}
+    Dönüş: {"ay": 0 (bugün) ya da 1/3/6, "fiyat": ..., "fark_tl": bugüne göre fark (eksi = ucuz)}
+    """
+    bugun = next(iter(sonuclar.values()))["bugunku_fiyat"]
+    adaylar = {0: bugun} | {ay: s["gelecek_fiyat"] for ay, s in sonuclar.items()}
+    en_iyi = min(adaylar, key=adaylar.get)  # eşitlikte sözlük sırası → önce bugün
+    return {"ay": en_iyi, "fiyat": adaylar[en_iyi], "fark_tl": adaylar[en_iyi] - bugun}
 
 
 def paket_hesapla(urun_listesi, ay):

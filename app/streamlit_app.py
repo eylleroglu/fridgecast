@@ -11,7 +11,7 @@ import streamlit as st
 
 KOK = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(KOK / "src"))
-from karar import FIYAT_MODEL_DOSYA, tahmin_et  # noqa: E402
+from karar import FIYAT_MODEL_DOSYA, en_uygun_zaman, tahmin_et  # noqa: E402
 from segment import ANA_BOYUT, MODEL_DOSYA as SEGMENT_DOSYA, segment_bul  # noqa: E402
 
 st.set_page_config(page_title="FridgeCast", page_icon="🧊", layout="wide")
@@ -168,21 +168,34 @@ with sag:
             st.caption(f"Ürün grubu: **{grup}** · {kategori_adi.lower()} ürünleri fiyat ve boyuta göre "
                        "K-Means ile 3 gruba ayrıldı.")
 
+    # Tek öneri: bugün ve 1/3/6 ay içinde tahmini fiyatın en düşük olduğu an
     st.markdown("#### Öneri")
+    karar = en_uygun_zaman(sonuclar)
+    en_pahali = max(AYLAR, key=lambda a: sonuclar[a]["gelecek_fiyat"])
+    if karar["ay"] == 0:
+        fazla = sonuclar[en_pahali]["gelecek_fiyat"] - s1["bugunku_fiyat"]
+        st.success(f"### 🛒 Şimdi al\nÖnümüzdeki 6 ayda fiyatın düşmesi beklenmiyor. "
+                   f"Beklerseniz {en_pahali} ay sonra yaklaşık **{tl(fazla)} daha fazla** ödersiniz.")
+    else:
+        st.info(f"### ⏳ {karar['ay']} ay bekle\nFiyatın {karar['ay']} ay sonra en düşük seviyede olması bekleniyor: "
+                f"**{tl(karar['fiyat'])}**, bugünden **{tl(-karar['fark_tl'])} ucuz**.")
+
+    st.markdown("**Beklerseniz ne olur?**")
     kartlar = st.columns(3)
     for kart, ay in zip(kartlar, AYLAR):
         s = sonuclar[ay]
+        fark = s["gelecek_fiyat"] - s1["bugunku_fiyat"]
         with kart.container(border=True):
-            st.markdown(f"**{ay} ay**")
-            if s["oneri"] == "Şimdi al":
-                st.success("🛒 Şimdi al")
+            st.markdown(f"**{ay} ay sonra**")
+            if fark > 0:
+                st.markdown(f":red[**+{tl(fark)}** daha pahalı]")
             else:
-                st.info("⏳ Bekle")
-            st.caption(f"Beklenen fiyat değişimi: **%{s['beklenen_degisim'] * 100:+.1f}**")
+                st.markdown(f":green[**{tl(-fark)}** daha ucuz]")
+            st.caption(f"Beklenen fiyat artışı: %{s['beklenen_degisim'] * 100:+.1f}")
     with st.expander("Bu öneri nasıl veriliyor?"):
-        st.markdown("Fiyatın artması bekleniyorsa **Şimdi al**, değişmemesi ya da düşmesi bekleniyorsa **Bekle** önerilir.")
-        for ay in AYLAR:
-            st.markdown(f"- **{ay} ay:** {sonuclar[ay]['gerekce']}")
+        st.markdown("Zaman modeli, ürünün kategorisindeki resmi fiyat endeksine bakarak fiyatın 1, 3 ve 6 ayda "
+                    "yüzde kaç değişeceğini tahmin eder. Bugün ve bu üç tarih içinde tahmini fiyatı **en düşük** olan "
+                    "an önerilir: fiyat hep artıyorsa **Şimdi al**, bir tarihte düşüyorsa o tarihe kadar **bekle**.")
 
 # ---------------- Paket ----------------
 st.divider()
